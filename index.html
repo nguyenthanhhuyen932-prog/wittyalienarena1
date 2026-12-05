@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Witty Alien Arena</title>
+<style>
+  :root {
+    --sq-light: #eeeed2;
+    --sq-dark: #769656;
+    --accent: #81b64c;
+    --panel: rgba(48, 46, 43, 0.96);
+    --border: rgba(255, 255, 255, 0.12);
+    --piece-scale: 84%;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; color: #f3f4f6;
+    background: radial-gradient(circle at top, #2c3527 0%, #191816 55%, #11100f 100%);
+    display: flex; flex-direction: column; align-items: center; padding: 50px 14px 14px;
+  }
+  .top-ticker {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    min-height: 38px; padding: 6px 14px;
+    background: rgba(24, 23, 20, 0.93); backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(251, 191, 36, 0.4);
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: #fef3c7; pointer-events: none;
+  }
+  .top-ticker.active { display: flex; }
+  .top-ticker-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-ticker-close {
+    pointer-events: auto; background: rgba(255,255,255,0.14); color: #fde68a;
+    padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; border: none;
+  }
+  .auth-gate {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(15, 16, 18, 0.94); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .auth-card {
+    width: 100%; max-width: 430px; background: #262522;
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 14px;
+    padding: 20px; display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+  }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .auth-tab { background: #383631; color: #d1d5db; padding: 9px; border-radius: 8px; font-weight: 800; cursor: pointer; border: none; }
+  .auth-tab.active { background: var(--accent); color: #141711; }
+  .auth-msg { font-size: 12px; min-height: 18px; color: #fde68a; }
+  .container { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 10px; }
+  .header, .panel, .owner-menu, .admin-panel {
+    background: var(--panel); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+  }
+  .header { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .owner-menu {
+    background: linear-gradient(145deg, rgba(66, 44, 14, 0.96), rgba(38, 28, 14, 0.97));
+    border-color: rgba(251, 191, 36, 0.6);
+  }
+  .admin-panel {
+    background: linear-gradient(145deg, rgba(22, 42, 62, 0.95), rgba(20, 26, 36, 0.97));
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .music-bar {
+    background: linear-gradient(90deg, rgba(88, 28, 135, 0.55), rgba(30, 58, 138, 0.55));
+    border: 1px solid rgba(192, 132, 252, 0.45);
+    border-radius: 10px; padding: 9px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .ban-lock {
+    background: rgba(153, 27, 27, 0.25); border: 1px solid #ef4444;
+    border-radius: 10px; padding: 10px 12px; color: #fecaca; font-size: 12px;
+  }
+  .title { font-weight: 900; font-size: 18px; color: var(--accent); }
+  .badge { background: #1baca6; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
+  .badge.owner { background: #d97706; }
+  .badge.admin-global { background: #7c3aed; }
+  .badge.admin-server { background: #0284c7; }
+  .badge.admin-cheater { background: #dc2626; }
+  .badge.player { background: #4b5563; }
+  .bio-line { font-size: 12px; color: #e5e7eb; background: #1b1a17; padding: 8px 10px; border-radius: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  input, select {
+    background: #1a1916; color: #f9fafb; border: 1px solid #45423d;
+    border-radius: 8px; padding: 7px 9px; font-size: 12px; font-weight: 600; width: 100%;
+  }
+  input[type="range"] {
+    padding: 0; height: 22px; accent-color: var(--accent); cursor: pointer;
+    flex: 1; min-width: 140px; width: auto;
+  }
+  .elo-slider-box {
+    display: flex; align-items: center; gap: 8px;
+    background: #1a1916; border: 1px solid #45423d;
+    border-radius: 8px; padding: 5px 10px; flex: 1.4; min-width: 210px;
+  }
+  .elo-pill {
+    background: var(--accent); color: #141711; font-weight: 900;
+    font-size: 11px; padding: 3px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .row input, .row select { width: auto; flex: 1; min-width: 125px; }
+  button {
+    background: #3f3c37; color: #fff; border: none; padding: 7px 11px;
+    border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.primary { background: var(--accent); color: #151812; }
+  button.info { background: #0284c7; color: #fff; }
+  button.purple { background: #7c3aed; color: #fff; }
+  button.gold { background: #f59e0b; color: #1a1204; }
+  button.danger { background: #991b1b; color: #fee2e2; }
+  .banner { background: #1b1a17; border-left: 4px solid #1baca6; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+  .banner.hype { border-left-color: #f59e0b; background: #2b2315; color: #fde68a; }
+  .coach-box { background: #14262c; border: 1px solid #0284c7; border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+  .board-wrap {
+    width: 100%; max-width: 680px; margin: 0 auto; aspect-ratio: 1 / 1; display: grid;
+    grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    border-radius: 10px; overflow: hidden; user-select: none; box-shadow: 0 14px 34px rgba(0,0,0,0.55);
+  }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .light { background: var(--sq-light); }
+  .dark { background: var(--sq-dark); }
+  .sq.selected { background: #f6f669 !important; }
+  .sq.last-from { background: rgba(246, 246, 105, 0.46) !important; }
+  .sq.last-to { background: rgba(246, 246, 105, 0.72) !important; }
+  .sq.in-check { background: rgba(220, 38, 38, 0.78) !important; }
+  .sq.hint-from { outline: 3px dashed #38bdf8; outline-offset: -3px; }
+  .sq.hint-to { background: rgba(56, 189, 248, 0.42) !important; }
+
+  .piece-svg {
+    width: var(--piece-scale); height: var(--piece-scale);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.42));
+    transition: transform 0.1s ease; pointer-events: none;
+  }
+  .sq:hover .piece-svg { transform: translateY(-1px) scale(1.03); }
+
+  .move-dot {
+    width: 28%; height: 28%; border-radius: 50%;
+    background: rgba(20, 24, 28, 0.42); pointer-events: none;
+  }
+  .capture-ring {
+    position: absolute; inset: 7%; border-radius: 50%;
+    border: 5px solid rgba(220, 38, 38, 0.78); pointer-events: none;
+  }
+  .move-mark {
+    position: absolute; top: 3px; right: 4px;
+    font-size: 11px; line-height: 1; font-weight: 900;
+    padding: 2px 5px; border-radius: 99px; pointer-events: none;
+    background: #16a34a; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+  }
+  .move-mark.cap { background: #475569; color: #f8fafc; }
+  .move-mark.great { background: #0284c7; color: #fff; }
+  .move-mark.brilliant { background: #0d9488; color: #fff; }
+  .move-mark.blunder { background: #dc2626; color: #fff; }
+  .move-mark.check { background: #b91c1c; color: #fde047; }
+
+  .sfx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  .sfx-item {
+    background: #1b1a17; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px;
+  }
+  .lb-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .lb-table th, .lb-table td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .lb-table th { color: #fde68a; font-weight: 800; }
+  .lb-me { background: rgba(129, 182, 76, 0.16); }
+  @media (max-width: 600px) {
+    .move-mark { font-size: 9px; padding: 2px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-ticker" id="topTicker">
+  <span class="top-ticker-text" id="topTickerText"></span>
+  <button type="button" class="top-ticker-close" onclick="dismissTopTicker()">✕</button>
+</div>
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <div class="title" style="text-align:center;">👽 WITTY ALIEN ARENA</div>
+    <div style="text-align:center; font-size:12px; color:#cbd5e1;" id="gateSubtitle">Đăng ký hoặc đăng nhập để mở toàn bộ hệ thống cờ vua</div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Đăng nhập</button>
+      <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Đăng ký</button>
+    </div>
+
+    <input type="text" id="gateNickInput" placeholder="Tên hiển thị (khi đăng ký)..." style="display:none;" />
+    <input type="text" id="gateBioInput" placeholder="Miêu tả ngắn (tùy chọn)..." style="display:none;" />
+    <input type="email" id="gateEmailInput" placeholder="Email tài khoản..." />
+    <input type="password" id="gatePassInput" placeholder="Mật khẩu..." />
+
+    <button type="button" class="primary" id="gateSubmitBtn" onclick="submitAuthGate()">Đăng nhập</button>
+    <button type="button" id="gateResetBtn" onclick="resetForgotPass()">Đặt lại mật khẩu qua Email</button>
+    <div class="auth-msg" id="gateMsg"></div>
+  </div>
+</div>
+
+<div class="container" id="mainApp" style="display:none;">
+  <div class="header">
+    <div class="title" id="uiTitle">👽 WITTY ALIEN ARENA</div>
+    <div class="row" style="justify-content:flex-end;">
+      <select id="langSelect" onchange="applyLang()" style="max-width:155px;">
+        <option value="vi">🇻🇳 Tiếng Việt</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="pt">🇵🇹 Português</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="th">🇹🇭 ไทย</option>
+      </select>
+      <span class="badge player" id="roleBadge">Người chơi thường</span>
+      <span class="badge" id="userBadge">Tài khoản</span>
+      <button class="danger" id="logoutBtn" onclick="logoutToGate()">Đăng xuất</button>
+    </div>
+  </div>
+
+  <!-- Thanh phát nhạc toàn hệ thống cho mọi người chơi -->
+  <div class="music-bar" id="globalMusicBar">
+    <div>
+      <b style="color:#e9d5ff;" id="musicLabel">🎵 Nhạc đang phát cho toàn bộ người chơi:</b>
+      <span id="nowPlayingTitle">Chưa có bài nhạc nào đang phát</span>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="purple" id="replayMusicBtn" onclick="replayGlobalTrack()">▶ Nghe / Đồng bộ</button>
+      <button id="stopMusicBtn" onclick="stopGlobalTrack()">⏹ Dừng nhạc</button>
+    </div>
+  </div>
+
+  <div class="ban-lock" id="banNoticeBox" style="display:none;"></div>
+  <div class="bio-line" id="bioDisplay">📝 Miêu tả: Chưa có miêu tả.</div>
+
+  <!-- OWNER MENU (Nhấn Ctrl ẩn/hiện) -->
+  <div class="owner-menu" id="ownerMenu" style="display:none;">
+    <div style="font-weight:900; color:#fbbf24;" id="ownerMenuTitle">👑 OWNER MENU — Tuyển Admin, Ban/Unban & Phát nhạc toàn hệ thống (Nhấn Ctrl ẩn/hiện)</div>
+    <div class="row">
+      <select id="recruitTargetSelect"></select>
+      <select id="recruitRoleSelect">
+        <option value="player">Người chơi thường</option>
+        <option value="admin_server">🛡️ Admin Server</option>
+        <option value="admin_global">🌐 Admin Global</option>
+        <option value="admin_cheater">🕵️ Admin Bắt Cheater</option>
+      </select>
+      <button class="gold" id="recruitBtn" onclick="recruitAdminRole()">Cấp / Đổi chức vụ</button>
+      <input type="text" id="banReasonInput" placeholder="Lý do Ban (nếu ban)..." />
+      <button class="danger" id="banBtn" onclick="banSelectedUser()">🚫 Ban</button>
+      <button class="primary" id="unbanBtn" onclick="unbanSelectedUser()">✅ Unban</button>
+    </div>
+    <div class="row">
+      <input type="text" id="globalSongNameInput" placeholder="Nhập tên bài hát phát cho toàn bộ người chơi..." />
+      <input type="text" id="globalSongUrlInput" placeholder="Link MP3/Audio tùy chọn (nếu có)..." />
+      <button class="purple" id="broadcastSongBtn" onclick="broadcastSongByName()">🎵 Phát cho toàn bộ người chơi</button>
+    </div>
+    <div class="row">
+      <input type="text" id="ownerSiteNameInput" placeholder="Đổi tên hiển thị trang..." />
+      <input type="text" id="ownerBannerInput" placeholder="Viết bản tin tự dịch trên thanh trên cùng..." />
+      <button class="gold" id="applyOwnerBtn" onclick="applyOwnerSettings()">Áp dụng Owner</button>
+      <button id="resetLbBtn" onclick="resetLeaderboard()">Reset BXH</button>
+      <button id="resetBoardOwnerBtn" onclick="resetBoard()">Reset ván cờ</button>
+    </div>
+  </div>
+
+  <!-- BẢNG ĐIỀU KHIỂN ADMIN -->
+  <div class="admin-panel" id="adminPanel" style="display:none;">
+    <div style="font-weight:900; color:#7dd3fc;" id="adminPanelTitle">🛡️ BẢNG QUẢN TRỊ ADMIN</div>
+    <div class="row" id="adminServerBox" style="display:none;">
+      <b>[Admin Server]</b>
+      <input type="text" id="serverNoticeInput" placeholder="Viết bản tin tự dịch trên thanh trên cùng..." />
+      <button class="info" id="sendServerNoticeBtn" onclick="sendServerNotice()">Gửi thông báo Server</button>
+      <button id="adminResetBoardBtn" onclick="resetBoard()">Reset bàn đấu</button>
+    </div>
+    <div class="row" id="adminGlobalBox" style="display:none;">
+      <b>[Admin Global]</b>
+      <input type="text" id="adminSongNameInput" placeholder="Tên bài hát phát toàn hệ thống..." />
+      <button class="purple" id="adminBroadcastBtn" onclick="adminBroadcastSong()">🎵 Phát nhạc Global</button>
+    </div>
+    <div class="row" id="adminCheaterBox" style="display:none;">
+      <b>[Admin Bắt Cheater]</b>
+      <select id="cheaterTargetSelect"></select>
+      <button class="gold" id="scanCheaterBtn" onclick="scanCheaterSuspicion()">🔍 Quét nghi vấn Cheater</button>
+      <button class="danger" id="quickBanCheaterBtn" onclick="quickBanCheater()">🚫 Ban Cheater</button>
+      <button class="primary" id="quickUnbanCheaterBtn" onclick="quickUnbanCheater()">✅ Unban</button>
+    </div>
+  </div>
+
+  <!-- Chế độ chơi, 6 Nhân vật Bot AI, Thanh trượt Elo, Đồng hồ -->
+  <div class="panel">
+    <div class="row">
+      <select id="modeSelect" onchange="onModeChange()">
+        <option value="bot">🤖 Đấu với Bot</option>
+        <option value="coach">🎓 Chơi vs Huấn luyện viên</option>
+        <option value="puzzle">🧩 Câu đố (Puzzle)</option>
+        <option value="free">♟️ Tự do 2 người</option>
+      </select>
+      <select id="botPersonaSelect" onchange="onModeChange()">
+        <option value="witty">👽 Witty Alien (Alien Gambit)</option>
+        <option value="fischer">♟️ Bobby Fischer</option>
+        <option value="gotham">🔥 GothamChess (The Rook!)</option>
+        <option value="tungjohn">🐉 Tùng John Chess</option>
+        <option value="stockfish">🤖 Stockfish Lite</option>
+        <option value="rookie">🐢 Rookie 100 Elo</option>
+      </select>
+      <div class="elo-slider-box">
+        <span style="font-size:11px; font-weight:800; color:#cbd5e1;" id="eloLabel">Elo:</span>
+        <input type="range" id="botEloSlider" min="1" max="3000" step="1" value="1200" oninput="onEloSliderChange()" />
+        <span class="elo-pill" id="botEloValue">1200</span>
+      </div>
+      <select id="timeControlSelect" onchange="resetBoard()">
+        <option value="0">⏱️ Không tính giờ</option>
+        <option value="60">🚀 Bullet 1m</option>
+        <option value="180">⚡ Blitz 3m</option>
+        <option value="600">🕒 Rapid 10m</option>
+      </select>
+      <button class="primary" id="newGameBtn" onclick="resetBoard()">Ván mới</button>
+    </div>
+    <div class="row">
+      <span id="whiteClock" style="font-weight:800;">⚪ Trắng: --:--</span>
+      <span id="blackClock" style="font-weight:800;">⚫ Đen: --:--</span>
+      <span id="turnText" style="font-weight:800;">Lượt Trắng</span>
+    </div>
+  </div>
+
+  <!-- Màu bàn cờ, Kiểu/Cỡ quân SVG sắc nét, Dấu chấm & ký hiệu, Điều khiển ván -->
+  <div class="panel">
+    <div class="row">
+      <select id="boardThemeSelect" onchange="applyBoardTheme()">
+        <option value="green">🟩 Xanh cổ điển</option>
+        <option value="wood">🟫 Gỗ ấm</option>
+        <option value="ocean">🟦 Xanh đại dương</option>
+      </select>
+      <select id="pieceThemeSelect" onchange="renderBoard()">
+        <option value="neo" selected>♛ Neo Chuẩn Giải Đấu</option>
+        <option value="royal">👑 Hoàng Gia Vàng/Đỏ</option>
+        <option value="ice">💎 Băng Ngọc Bích</option>
+      </select>
+      <select id="pieceSizeSelect" onchange="applyPieceSize()">
+        <option value="84%" selected>🔍 To chuẩn</option>
+        <option value="92%">🔎 Rất to</option>
+        <option value="72%">▫️ Vừa</option>
+      </select>
+      <select id="markerModeSelect" onchange="renderBoard()">
+        <option value="all" selected>••✓ Dấu chấm + Ký hiệu</option>
+        <option value="dots">• Chỉ dấu chấm nước đi</option>
+        <option value="off">Ẩn dấu chấm</option>
+      </select>
+      <button id="undoBtn" onclick="undoMove()">↩ Đi lại</button>
+      <button id="flipBtn" onclick="flipBoard()">🔄 Lật bàn cờ</button>
+      <button class="info" id="hintBtn" onclick="showCoachHint()">💡 Gợi ý</button>
+      <button id="evalBtn" onclick="evaluateGame()">📊 Đánh giá</button>
+    </div>
+  </div>
+
+  <!-- Hệ thống 10 Sound Effect & tự động lưu -->
+  <div class="panel">
+    <div class="row">
+      <span style="font-weight:900; color:#93c5fd;" id="sfxTitle">🔊 Bộ 10 Sound Effect (Tự động lưu vĩnh viễn trên trình duyệt)</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button onclick="toggleMute()" id="muteBtn">🔊 Đang bật tiếng</button>
+        <button class="danger" id="clearSfxBtn" onclick="clearSavedSfx()">Xóa 10 SFX đã lưu</button>
+      </div>
+    </div>
+    <div class="sfx-grid" id="sfxGrid"></div>
+  </div>
+
+  <!-- Đổi tên, thêm miêu tả & đổi mật khẩu -->
+  <div class="panel">
+    <div class="row">
+      <input type="text" id="nickEditInput" placeholder="Tên hiển thị mới..." />
+      <input type="text" id="bioEditInput" placeholder="Thêm miêu tả của bạn..." />
+      <input type="password" id="newPassInput" placeholder="Mật khẩu mới (nếu đổi)..." />
+      <button class="primary" id="saveProfileBtn" onclick="updateAccountInfo()">Lưu tên & miêu tả</button>
+    </div>
+  </div>
+
+  <div class="coach-box" id="coachBox">
+    Sẵn sàng! Khi chiếu Vua (+), bên bị chiếu bắt buộc phải chạy Vua / giải chiếu.
+  </div>
+
+  <div id="banner" class="banner">Đã vào bàn cờ!</div>
+  <div id="board" class="board-wrap"></div>
+
+  <div class="panel">
+    <div class="row">
+      <span id="moveCountText">Số nước: 0</span>
+      <span id="moveHistoryText" style="color:#cbd5e1;">Lịch sử: Chưa có nước đi</span>
+    </div>
+  </div>
+
+  <!-- Bảng xếp hạng người chơi -->
+  <div class="panel">
+    <div class="row">
+      <span style="font-weight:900; color:#fde68a;" id="lbTitle">🏆 Bảng xếp hạng người chơi (Bảo mật Email)</span>
+      <button class="primary" id="addWinBtn" onclick="recordWinManual()">+1 Trận thắng (+15 Elo)</button>
+    </div>
+    <table class="lb-table">
+      <thead>
+        <tr>
+          <th id="thRank">#</th>
+          <th id="thPlayer">Người chơi</th>
+          <th id="thRole">Chức vụ / Trạng thái</th>
+          <th id="thElo">Elo</th>
+          <th id="thRecord">Thắng / Thua</th>
+          <th id="thBio">Miêu tả</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboardBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const OWNER_EMAIL = 'nguyenthanhhuyen932@gmail.com';
+const STORAGE_USERS = 'wa_owner_fix_users_v2';
+const STORAGE_ACTIVE = 'wa_owner_fix_active_v2';
+const STORAGE_SFX = 'wa_saved_sfx_10_v1';
+const STORAGE_GLOBAL_MUSIC = 'wa_global_music_v1';
+const STORAGE_WIN_SFX = 'wa_win_sfx_broadcast_v1';
+const STORAGE_LANG = 'wa_selected_lang_v1';
+const STORAGE_TOP_TICKER = 'wa_top_ticker_v1';
+const FILES = ['a','b','c','d','e','f','g','h'];
+
+const PHRASE_GLOSSARY = [
+  { vi: 'chào mọi người', en: 'hello everyone', ja: 'みなさんこんにちは', ko: '안녕하세요 여러분', zh: '大家好', fr: 'bonjour tout le monde', de: 'hallo zusammen', es: 'hola a todos', pt: 'olá a todos', ru: 'всем привет', ar: 'مرحباً بالجميع', th: 'สวัสดีทุกคน' },
+  { vi: 'ván mới', en: 'new game', ja: '新しい対局', ko: '새 게임', zh: '新对局', fr: 'nouvelle partie', de: 'neues spiel', es: 'nueva partida', pt: 'novo jogo', ru: 'новая игра', ar: 'لعبة جديدة', th: 'เริ่มเกมใหม่' },
+  { vi: 'giải đấu', en: 'tournament', ja: 'トーナメント', ko: '토너먼트', zh: '锦标赛', fr: 'tournoi', de: 'turnier', es: 'torneo', pt: 'torneio', ru: 'турнир', ar: 'بطولة', th: 'ทัวร์นาเมนต์' },
+  { vi: 'thí quân', en: 'piece sacrifice', ja: '駒損・犠牲', ko: '기물 희생', zh: '弃子战术', fr: 'sacrifice de pièce', de: 'figurenopfer', es: 'sacrificio de pieza', pt: 'sacrifício de peça', ru: 'жертва фигуры', ar: 'تضحية بقطعة', th: 'เสียสละหมาก' },
+  { vi: 'chiếu hết', en: 'checkmate', ja: 'チェックメイト', ko: '체크메이트', zh: '将死', fr: 'échec et mat', de: 'schachmatt', es: 'jaque mate', pt: 'xeque-mate', ru: 'мат', ar: 'كش مات', th: 'รุกจน' },
+  { vi: 'thông báo', en: 'announcement', ja: 'お知らせ', ko: '공지', zh: '公告', fr: 'annonce', de: 'ankündigung', es: 'aviso', pt: 'aviso', ru: 'объявление', ar: 'إعلان', th: 'ประกาศ' },
+  { vi: 'cập nhật', en: 'update', ja: 'アップデート', ko: '업데이트', zh: '更新', fr: 'mise à jour', de: 'update', es: 'actualización', pt: 'atualização', ru: 'обновление', ar: 'تحديث', th: 'อัปเดต' },
+  { vi: 'chúc mừng', en: 'congratulations', ja: 'おめでとう', ko: '축하합니다', zh: '恭喜', fr: 'félicitations', de: 'herzlichen glückwunsch', es: 'felicidades', pt: 'parabéns', ru: 'поздравляю', ar: 'مبروك', th: 'ยินดีด้วย' },
+  { vi: 'cẩn thận', en: 'watch out', ja: '注意して', ko: '조심하세요', zh: '小心', fr: 'attention', de: 'vorsicht', es: 'cuidado', pt: 'cuidado', ru: 'осторожно', ar: 'احذر', th: 'ระวัง' },
+  { vi: 'bắt đầu', en: 'start now', ja: '開始', ko: '시작', zh: '开始', fr: 'commencer', de: 'start', es: 'empezar', pt: 'começar', ru: 'старт', ar: 'ابدأ', th: 'เริ่มเลย' },
+  { vi: 'chiến thắng', en: 'victory', ja: '勝利', ko: '승리', zh: '胜利', fr: 'victoire', de: 'sieg', es: 'victoria', pt: 'vitória', ru: 'победа', ar: 'فوز', th: 'ชัยชนะ' },
+  { vi: 'bàn cờ', en: 'chessboard', ja: 'チェス盤', ko: '체스판', zh: '棋盘', fr: 'échiquier', de: 'schachbrett', es: 'tablero', pt: 'tabuleiro', ru: 'шахматная доска', ar: 'رقعة الشطرنج', th: 'กระดานหมากรุก' },
+  { vi: 'người chơi', en: 'players', ja: 'プレイヤー', ko: '플레이어', zh: '玩家', fr: 'joueurs', de: 'spieler', es: 'jugadores', pt: 'jogadores', ru: 'игроки', ar: 'اللاعبون', th: 'ผู้เล่น' },
+  { vi: 'nhạc', en: 'music', ja: '音楽', ko: '음악', zh: '音乐', fr: 'musique', de: 'musik', es: 'música', pt: 'música', ru: 'музыка', ar: 'موسيقى', th: 'เพลง' }
+];
+
+const I18N = {
+  vi: {
+    gateSubtitle: 'Đăng ký hoặc đăng nhập để mở toàn bộ hệ thống cờ vua',
+    loginTab: 'Đăng nhập', registerTab: 'Đăng ký',
+    nickPh: 'Tên hiển thị (khi đăng ký)...', bioPh: 'Miêu tả ngắn (tùy chọn)...',
+    emailPh: 'Email tài khoản...', passPh: 'Mật khẩu...', resetPassBtn: 'Đặt lại mật khẩu qua Email',
+    logout: 'Đăng xuất', musicLabel: '🎵 Nhạc đang phát cho toàn bộ người chơi:',
+    noMusic: 'Chưa có bài nhạc nào đang phát', replayMusic: '▶ Nghe / Đồng bộ', stopMusic: '⏹ Dừng nhạc',
+    bioPrefix: '📝 Miêu tả: ', noBio: '📝 Miêu tả: Chưa có miêu tả.',
+    ownerMenuTitle: '👑 OWNER MENU — Tuyển Admin, Ban/Unban & Phát nhạc toàn hệ thống (Nhấn Ctrl ẩn/hiện)',
+    recruitBtn: 'Cấp / Đổi chức vụ', banReasonPh: 'Lý do Ban (nếu ban)...', banBtn: '🚫 Ban', unbanBtn: '✅ Unban',
+    songNamePh: 'Nhập tên bài hát phát cho toàn bộ người chơi...', songUrlPh: 'Link MP3/Audio tùy chọn (nếu có)...',
+    broadcastSongBtn: '🎵 Phát cho toàn bộ người chơi', siteNamePh: 'Đổi tên hiển thị trang...',
+    bannerPh: 'Viết bản tin tự dịch trên thanh trên cùng...', applyOwnerBtn: 'Áp dụng Owner', resetLbBtn: 'Reset BXH', resetBoardBtn: 'Reset ván cờ',
+    adminPanelTitle: '🛡️ BẢNG QUẢN TRỊ ADMIN', serverNoticePh: 'Viết bản tin tự dịch trên thanh trên cùng...',
+    sendServerNoticeBtn: 'Gửi thông báo Server', adminSongPh: 'Tên bài hát phát toàn hệ thống...',
+    adminBroadcastBtn: '🎵 Phát nhạc Global', scanCheaterBtn: '🔍 Quét nghi vấn Cheater',
+    newGame: 'Ván mới', white: '⚪ Trắng', black: '⚫ Đen', whiteTurn: 'Lượt Trắng', blackTurn: 'Lượt Đen',
+    inCheckTag: ' (ĐANG BỊ CHIẾU!)', undo: '↩ Đi lại', flip: '🔄 Lật bàn cờ', hint: '💡 Gợi ý', eval: '📊 Đánh giá',
+    sfxTitle: '🔊 Bộ 10 Sound Effect (Tự động lưu vĩnh viễn trên trình duyệt)',
+    soundOn: '🔊 Đang bật tiếng', soundOff: '🔇 Đang tắt tiếng', clearSfx: 'Xóa 10 SFX đã lưu',
+    defaultSfx: 'Mặc định', savedSfx: 'Đã lưu', testSfx: '▶ Nghe thử',
+    nickEditPh: 'Tên hiển thị mới...', bioEditPh: 'Thêm miêu tả của bạn...', newPassPh: 'Mật khẩu mới (nếu đổi)...',
+    saveProfile: 'Lưu tên & miêu tả', lbTitle: '🏆 Bảng xếp hạng người chơi (Bảo mật Email)',
+    addWin: '+1 Trận thắng (+15 Elo)', thPlayer: 'Người chơi', thRole: 'Chức vụ / Trạng thái',
+    thRecord: 'Thắng / Thua', thBio: 'Miêu tả', moves: 'Số nước', history: 'Lịch sử', noHistory: 'Chưa có nước đi',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Admin Server', admin_global: '🌐 Admin Global', admin_cheater: '🕵️ Admin Bắt Cheater', player: 'Người chơi thường' },
+    modes: { bot: '🤖 Đấu với Bot', coach: '🎓 Huấn luyện viên', puzzle: '🧩 Câu đố', free: '♟️ Tự do 2 người' },
+    timeControls: { '0': '⏱️ Không tính giờ', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Rapid 10m' },
+    boardThemes: { green: '🟩 Xanh cổ điển', wood: '🟫 Gỗ ấm', ocean: '🟦 Xanh đại dương' },
+    pieceThemes: { neo: '♛ Neo Chuẩn', royal: '👑 Hoàng Gia', ice: '💎 Băng Ngọc' },
+    pieceSizes: { '84%': '🔍 To chuẩn', '92%': '🔎 Rất to', '72%': '▫️ Vừa' },
+    markerModes: { all: '••✓ Dấu chấm + Ký hiệu', dots: '• Chỉ dấu chấm', off: 'Ẩn dấu chấm' },
+    sfxSlots: [
+      '1. Bắt đầu ván', '2. Đi quân thường (✓)', '3. Ăn quân (✕)', '4. Chiếu Vua (+)',
+      '5. Thí quân / Brilliant (!!)', '6. Nước đi Tốt (!)', '7. Sai lầm / Blunder (??)',
+      '8. Phong cấp Tốt (♕)', '9. Chiến thắng (Win)', '10. Thua cuộc / Hết giờ'
+    ]
+  },
+  en: {
+    gateSubtitle: 'Sign up or log in to unlock the chess arena',
+    loginTab: 'Log In', registerTab: 'Sign Up',
+    nickPh: 'Display name (sign up)...', bioPh: 'Short bio (optional)...',
+    emailPh: 'Account email...', passPh: 'Password...', resetPassBtn: 'Reset password via Email',
+    logout: 'Log Out', musicLabel: '🎵 Global music playing for all players:',
+    noMusic: 'No track playing right now', replayMusic: '▶ Play / Sync', stopMusic: '⏹ Stop',
+    bioPrefix: '📝 Bio: ', noBio: '📝 Bio: No bio yet.',
+    ownerMenuTitle: '👑 OWNER MENU — Recruit Admins, Ban/Unban & Global Music (Press Ctrl to toggle)',
+    recruitBtn: 'Set Role', banReasonPh: 'Ban reason...', banBtn: '🚫 Ban', unbanBtn: '✅ Unban',
+    songNamePh: 'Enter song title for all players...', songUrlPh: 'Optional MP3/Audio URL...',
+    broadcastSongBtn: '🎵 Broadcast to All', siteNamePh: 'Change site title...',
+    bannerPh: 'Write top-bar auto-translated bulletin...', applyOwnerBtn: 'Apply Owner', resetLbBtn: 'Reset Leaderboard', resetBoardBtn: 'Reset Board',
+    adminPanelTitle: '🛡️ ADMIN CONTROL PANEL', serverNoticePh: 'Write top-bar auto-translated bulletin...',
+    sendServerNoticeBtn: 'Send Notice', adminSongPh: 'Song title for all players...',
+    adminBroadcastBtn: '🎵 Broadcast Global', scanCheaterBtn: '🔍 Scan Cheater',
+    newGame: 'New Game', white: '⚪ White', black: '⚫ Black', whiteTurn: 'White to move', blackTurn: 'Black to move',
+    inCheckTag: ' (IN CHECK!)', undo: '↩ Undo', flip: '🔄 Flip Board', hint: '💡 Hint', eval: '📊 Evaluate',
+    sfxTitle: '🔊 10 Sound Effects (Saved permanently in browser)',
+    soundOn: '🔊 Sound On', soundOff: '🔇 Sound Off', clearSfx: 'Clear 10 SFX',
+    defaultSfx: 'Default', savedSfx: 'Saved', testSfx: '▶ Preview',
+    nickEditPh: 'New display name...', bioEditPh: 'Update your bio...', newPassPh: 'New password (optional)...',
+    saveProfile: 'Save Name & Bio', lbTitle: '🏆 Leaderboard (Email Protected)',
+    addWin: '+1 Win (+15 Elo)', thPlayer: 'Player', thRole: 'Role / Status',
+    thRecord: 'W / L', thBio: 'Bio', moves: 'Moves', history: 'History', noHistory: 'No moves yet',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Server Admin', admin_global: '🌐 Global Admin', admin_cheater: '🕵️ Anti-Cheat Admin', player: 'Player' },
+    modes: { bot: '🤖 vs Bot', coach: '🎓 vs Coach', puzzle: '🧩 Puzzle', free: '♟️ 2-Player Free' },
+    timeControls: { '0': '⏱️ Untimed', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Rapid 10m' },
+    boardThemes: { green: '🟩 Classic Green', wood: '🟫 Warm Wood', ocean: '🟦 Ocean Blue' },
+    pieceThemes: { neo: '♛ Neo Tournament', royal: '👑 Royal Gold', ice: '💎 Ice Crystal' },
+    pieceSizes: { '84%': '🔍 Standard Large', '92%': '🔎 Extra Large', '72%': '▫️ Compact' },
+    markerModes: { all: '••✓ Dots + Marks', dots: '• Dots Only', off: 'Hide Dots' },
+    sfxSlots: [
+      '1. Game Start', '2. Normal Move (✓)', '3. Capture (✕)', '4. Check (+)',
+      '5. Brilliant / Sac (!!)', '6. Great Move (!)', '7. Blunder (??)',
+      '8. Promotion (♕)', '9. Victory (Win)', '10. Defeat / Timeout'
+    ]
+  },
+  ja: {
+    gateSubtitle: 'ログインまたは新規登録してチェスアリーナを開始',
+    loginTab: 'ログイン', registerTab: '新規登録',
+    nickPh: '表示名...', bioPh: '自己紹介（任意）...',
+    emailPh: 'メールアドレス...', passPh: 'パスワード...', resetPassBtn: 'メールでパスワード再設定',
+    logout: 'ログアウト', musicLabel: '🎵 全プレイヤー再生中の曲：',
+    noMusic: '再生中の曲はありません', replayMusic: '▶ 再生/同期', stopMusic: '⏹ 停止',
+    bioPrefix: '📝 自己紹介：', noBio: '📝 自己紹介：未設定',
+    ownerMenuTitle: '👑 オーナーメニュー — 管理者任命・BAN・全体音楽（Ctrlで表示切替）',
+    recruitBtn: '役職変更', banReasonPh: 'BAN理由...', banBtn: '🚫 BAN', unbanBtn: '✅ 解除',
+    songNamePh: '全員に流す曲名...', songUrlPh: 'MP3/音声URL（任意）...',
+    broadcastSongBtn: '🎵 全員に配信', siteNamePh: 'サイト名変更...',
+    bannerPh: '自動翻訳ニュースを入力...', applyOwnerBtn: '適用', resetLbBtn: '順位リセット', resetBoardBtn: '盤面リセット',
+    adminPanelTitle: '🛡️ 管理者パネル', serverNoticePh: '自動翻訳ニュースを入力...',
+    sendServerNoticeBtn: '通知送信', adminSongPh: '全体配信する曲名...',
+    adminBroadcastBtn: '🎵 全体配信', scanCheaterBtn: '🔍 不正スキャン',
+    newGame: '新規対局', white: '⚪ 白', black: '⚫ 黒', whiteTurn: '白の番', blackTurn: '黒の番',
+    inCheckTag: '（王手！）', undo: '↩ 待った', flip: '🔄 盤面反転', hint: '💡 ヒント', eval: '📊 形勢判断',
+    sfxTitle: '🔊 10種類の効果音（ブラウザに自動保存）',
+    soundOn: '🔊 音声オン', soundOff: '🔇 音声オフ', clearSfx: '効果音リセット',
+    defaultSfx: '既定', savedSfx: '保存済', testSfx: '▶ 試聴',
+    nickEditPh: '新しい表示名...', bioEditPh: '自己紹介を入力...', newPassPh: '新しいパスワード（任意）...',
+    saveProfile: '保存する', lbTitle: '🏆 ランキング（メール非公開）',
+    addWin: '+1勝 (+15 Elo)', thPlayer: 'プレイヤー', thRole: '役職・状態',
+    thRecord: '勝 / 敗', thBio: '自己紹介', moves: '手数', history: '棋譜', noHistory: 'まだ指し手なし',
+    roles: { owner: '👑 オーナー', admin_server: '🛡️ サーバー管理', admin_global: '🌐 全体管理', admin_cheater: '🕵️ 不正対策管理', player: '一般プレイヤー' },
+    modes: { bot: '🤖 ボット対戦', coach: '🎓 コーチ対戦', puzzle: '🧩 パズル', free: '♟️ 2人対戦' },
+    timeControls: { '0': '⏱️ 時間無制限', '60': '🚀 1分', '180': '⚡ 3分', '600': '🕒 10分' },
+    boardThemes: { green: '🟩 クラシック緑', wood: '🟫 ウッド', ocean: '🟦 オーシャン' },
+    pieceThemes: { neo: '♛ ネオ', royal: '👑 ロイヤル', ice: '💎 アイス' },
+    pieceSizes: { '84%': '🔍 標準大', '92%': '🔎 特大', '72%': '▫️ 標準' },
+    markerModes: { all: '••✓ 点＋記号', dots: '• 点のみ', off: '非表示' },
+    sfxSlots: [
+      '1. 対局開始', '2. 通常手 (✓)', '3. 駒取り (✕)', '4. 王手 (+)',
+      '5. 妙手・犠牲 (!!)', '6. 好手 (!)', '7. 悪手 (??)',
+      '8. 成り (♕)', '9. 勝利 (Win)', '10. 敗北・時間切れ'
+    ]
+  },
+  ko: {
+    gateSubtitle: '로그인 또는 회원가입 후 체스 아레나 입장',
+    loginTab: '로그인', registerTab: '회원가입',
+    nickPh: '닉네임...', bioPh: '한줄 소개 (선택)...',
+    emailPh: '이메일...', passPh: '비밀번호...', resetPassBtn: '이메일로 비밀번호 재설정',
+    logout: '로그아웃', musicLabel: '🎵 전체 재생 음악:',
+    noMusic: '재생 중인 곡 없음', replayMusic: '▶ 재생/동기화', stopMusic: '⏹ 정지',
+    bioPrefix: '📝 소개: ', noBio: '📝 소개: 없음',
+    ownerMenuTitle: '👑 오너 메뉴 — 관리자 임명, 밴 관리 및 전체 음악 (Ctrl로 숨김/표시)',
+    recruitBtn: '역할 변경', banReasonPh: '밴 사유...', banBtn: '🚫 밴', unbanBtn: '✅ 해제',
+    songNamePh: '전체 재생 곡 제목...', songUrlPh: 'MP3/오디오 링크 (선택)...',
+    broadcastSongBtn: '🎵 전체 송출', siteNamePh: '사이트 이름 변경...',
+    bannerPh: '자동 번역 공지 입력...', applyOwnerBtn: '적용', resetLbBtn: '순위 초기화', resetBoardBtn: '판 초기화',
+    adminPanelTitle: '🛡️ 관리자 패널', serverNoticePh: '자동 번역 공지 입력...',
+    sendServerNoticeBtn: '공지 보내기', adminSongPh: '전체 재생 곡 제목...',
+    adminBroadcastBtn: '🎵 전체 송출', scanCheaterBtn: '🔍 부정행위 검사',
+    newGame: '새 게임', white: '⚪ 백', black: '⚫ 흑', whiteTurn: '백 차례', blackTurn: '흑 차례',
+    inCheckTag: ' (체크!)', undo: '↩ 무르기', flip: '🔄 판 뒤집기', hint: '💡 힌트', eval: '📊 형세 분석',
+    sfxTitle: '🔊 10가지 효과음 (브라우저 자동 저장)',
+    soundOn: '🔊 소리 켜짐', soundOff: '🔇 소리 꺼짐', clearSfx: '효과음 삭제',
+    defaultSfx: '기본', savedSfx: '저장됨', testSfx: '▶ 미리듣기',
+    nickEditPh: '새 닉네임...', bioEditPh: '소개 수정...', newPassPh: '새 비밀번호 (선택)...',
+    saveProfile: '프로필 저장', lbTitle: '🏆 랭킹 (이메일 비공개)',
+    addWin: '+1승 (+15 Elo)', thPlayer: '플레이어', thRole: '역할 / 상태',
+    thRecord: '승 / 패', thBio: '소개', moves: '수', history: '기보', noHistory: '기록 없음',
+    roles: { owner: '👑 오너', admin_server: '🛡️ 서버 관리자', admin_global: '🌐 전체 관리자', admin_cheater: '🕵️ 치터 단속 관리자', player: '일반 플레이어' },
+    modes: { bot: '🤖 봇 대전', coach: '🎓 코치 대전', puzzle: '🧩 퍼즐', free: '♟️ 2인 자유' },
+    timeControls: { '0': '⏱️ 무제한', '60': '🚀 불릿 1분', '180': '⚡ 블리츠 3분', '600': '🕒 래피드 10분' },
+    boardThemes: { green: '🟩 클래식 그린', wood: '🟫 우드', ocean: '🟦 오션 블루' },
+    pieceThemes: { neo: '♛ 네오', royal: '👑 로얄', ice: '💎 아이스' },
+    pieceSizes: { '84%': '🔍 큼', '92%': '🔎 매우 큼', '72%': '▫️ 보통' },
+    markerModes: { all: '••✓ 점 + 기호', dots: '• 점만 표시', off: '숨김' },
+    sfxSlots: [
+      '1. 게임 시작', '2. 일반 수 (✓)', '3. 기물 잡기 (✕)', '4. 체크 (+)',
+      '5. 브릴리언트 (!!)', '6. 좋은 수 (!)', '7. 블런더 (??)',
+      '8. 승격 (♕)', '9. 승리 (Win)', '10. 패배 / 시간초과'
+    ]
+  },
+  zh: {
+    gateSubtitle: '登录或注册以进入国际象棋竞技场',
+    loginTab: '登录', registerTab: '注册',
+    nickPh: '昵称...', bioPh: '个人简介（可选）...',
+    emailPh: '邮箱...', passPh: '密码...', resetPassBtn: '通过邮箱重置密码',
+    logout: '退出登录', musicLabel: '🎵 全服正在播放音乐：',
+    noMusic: '暂无播放曲目', replayMusic: '▶ 播放/同步', stopMusic: '⏹ 停止',
+    bioPrefix: '📝 简介：', noBio: '📝 简介：暂无简介',
+    ownerMenuTitle: '👑 站长菜单 — 任命管理、封禁/解封与全服音乐（按 Ctrl 隐藏/显示）',
+    recruitBtn: '设置身份', banReasonPh: '封禁原因...', banBtn: '🚫 封禁', unbanBtn: '✅ 解封',
+    songNamePh: '输入全服播放的歌曲名...', songUrlPh: '可选 MP3/音频链接...',
+    broadcastSongBtn: '🎵 全服播放', siteNamePh: '修改站点名称...',
+    bannerPh: '输入自动翻译公告...', applyOwnerBtn: '应用设置', resetLbBtn: '重置排行榜', resetBoardBtn: '重置棋盘',
+    adminPanelTitle: '🛡️ 管理员控制台', serverNoticePh: '输入自动翻译公告...',
+    sendServerNoticeBtn: '发送公告', adminSongPh: '全服播放歌曲名...',
+    adminBroadcastBtn: '🎵 全服播放', scanCheaterBtn: '🔍 检测作弊',
+    newGame: '新对局', white: '⚪ 白方', black: '⚫ 黑方', whiteTurn: '白方走棋', blackTurn: '黑方走棋',
+    inCheckTag: '（被将军！）', undo: '↩ 悔棋', flip: '🔄 翻转棋盘', hint: '💡 提示', eval: '📊 局面评估',
+    sfxTitle: '🔊 10 种音效（自动永久保存在浏览器）',
+    soundOn: '🔊 声音已开', soundOff: '🔇 声音已关', clearSfx: '清除 10 个音效',
+    defaultSfx: '默认', savedSfx: '已保存', testSfx: '▶ 试听',
+    nickEditPh: '新昵称...', bioEditPh: '更新简介...', newPassPh: '新密码（可选）...',
+    saveProfile: '保存资料', lbTitle: '🏆 玩家排行榜（隐藏邮箱）',
+    addWin: '+1 胜场 (+15 Elo)', thPlayer: '玩家', thRole: '身份 / 状态',
+    thRecord: '胜 / 负', thBio: '简介', moves: '步数', history: '棋谱', noHistory: '暂无走棋记录',
+    roles: { owner: '👑 站长', admin_server: '🛡️ 房间管理', admin_global: '🌐 全局管理', admin_cheater: '🕵️ 反作弊管理', player: '普通玩家' },
+    modes: { bot: '🤖 人机对弈', coach: '🎓 教练模式', puzzle: '🧩 残局训练', free: '♟️ 双人对弈' },
+    timeControls: { '0': '⏱️ 不限时', '60': '🚀 超快棋 1分', '180': '⚡ 快棋 3分', '600': '🕒 慢棋 10分' },
+    boardThemes: { green: '🟩 经典绿', wood: '🟫 暖木色', ocean: '🟦 海洋蓝' },
+    pieceThemes: { neo: '♛ 比赛标准', royal: '👑 皇家金', ice: '💎 冰晶蓝' },
+    pieceSizes: { '84%': '🔍 标准大', '92%': '🔎 超大', '72%': '▫️ 适中' },
+    markerModes: { all: '••✓ 圆点 + 标记', dots: '• 仅显示圆点', off: '隐藏提示' },
+    sfxSlots: [
+      '1. 对局开始', '2. 普通走棋 (✓)', '3. 吃子 (✕)', '4. 将军 (+)',
+      '5. 妙手/弃子 (!!)', '6. 好棋 (!)', '7. 漏算/恶手 (??)',
+      '8. 兵升变 (♕)', '9. 胜利 (Win)', '10. 失败/超时'
+    ]
+  },
+  fr: {
+    gateSubtitle: 'Connectez-vous ou inscrivez-vous pour jouer',
+    loginTab: 'Connexion', registerTab: 'Inscription',
+    nickPh: 'Pseudo...', bioPh: 'Bio courte (optionnel)...',
+    emailPh: 'E-mail...', passPh: 'Mot de passe...', resetPassBtn: 'Réinitialiser par e-mail',
+    logout: 'Déconnexion', musicLabel: '🎵 Musique globale pour tous :',
+    noMusic: 'Aucune piste en cours', replayMusic: '▶ Lire / Sync', stopMusic: '⏹ Stop',
+    bioPrefix: '📝 Bio : ', noBio: '📝 Bio : Aucune.',
+    ownerMenuTitle: '👑 OWNER — Rôles, Bannissement & Musique globale (Ctrl pour masquer)',
+    recruitBtn: 'Changer rôle', banReasonPh: 'Motif du ban...', banBtn: '🚫 Bannir', unbanBtn: '✅ Débannir',
+    songNamePh: 'Titre de la chanson pour tous...', songUrlPh: 'URL MP3/Audio (optionnel)...',
+    broadcastSongBtn: '🎵 Diffuser à tous', siteNamePh: 'Nom du site...',
+    bannerPh: 'Message auto-traduit en haut...', applyOwnerBtn: 'Appliquer', resetLbBtn: 'Réinit. Classement', resetBoardBtn: 'Réinit. Échiquier',
+    adminPanelTitle: '🛡️ PANNEAU ADMIN', serverNoticePh: 'Message auto-traduit en haut...',
+    sendServerNoticeBtn: 'Envoyer', adminSongPh: 'Titre chanson globale...',
+    adminBroadcastBtn: '🎵 Diffuser', scanCheaterBtn: '🔍 Scanner triche',
+    newGame: 'Nouvelle partie', white: '⚪ Blancs', black: '⚫ Noirs', whiteTurn: 'Trait aux Blancs', blackTurn: 'Trait aux Noirs',
+    inCheckTag: ' (ÉCHEC !)', undo: '↩ Annuler', flip: '🔄 Retourner', hint: '💡 Conseil', eval: '📊 Évaluer',
+    sfxTitle: '🔊 10 Effets sonores (Sauvegarde locale)',
+    soundOn: '🔊 Son activé', soundOff: '🔇 Son coupé', clearSfx: 'Effacer 10 SFX',
+    defaultSfx: 'Défaut', savedSfx: 'Enregistré', testSfx: '▶ Tester',
+    nickEditPh: 'Nouveau pseudo...', bioEditPh: 'Modifier votre bio...', newPassPh: 'Nouveau mot de passe...',
+    saveProfile: 'Enregistrer', lbTitle: '🏆 Classement (E-mail masqué)',
+    addWin: '+1 Victoire (+15 Elo)', thPlayer: 'Joueur', thRole: 'Rôle / État',
+    thRecord: 'V / D', thBio: 'Bio', moves: 'Coups', history: 'Historique', noHistory: 'Aucun coup',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Admin Serveur', admin_global: '🌐 Admin Global', admin_cheater: '🕵️ Admin Anti-Triche', player: 'Joueur' },
+    modes: { bot: '🤖 vs Bot', coach: '🎓 vs Coach', puzzle: '🧩 Puzzle', free: '♟️ Libre 2 joueurs' },
+    timeControls: { '0': '⏱️ Sans pendule', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Rapide 10m' },
+    boardThemes: { green: '🟩 Vert classique', wood: '🟫 Bois chaud', ocean: '🟦 Bleu océan' },
+    pieceThemes: { neo: '♛ Néo Tournoi', royal: '👑 Royal Or', ice: '💎 Glace' },
+    pieceSizes: { '84%': '🔍 Grand', '92%': '🔎 Très grand', '72%': '▫️ Moyen' },
+    markerModes: { all: '••✓ Points + Symboles', dots: '• Points seuls', off: 'Masquer points' },
+    sfxSlots: [
+      '1. Début', '2. Coup normal (✓)', '3. Capture (✕)', '4. Échec (+)',
+      '5. Coup brillant (!!)', '6. Bon coup (!)', '7. Gaffe (??)',
+      '8. Promotion (♕)', '9. Victoire (Win)', '10. Défaite / Temps'
+    ]
+  },
+  de: {
+    gateSubtitle: 'Anmelden oder registrieren und Schach starten',
+    loginTab: 'Anmelden', registerTab: 'Registrieren',
+    nickPh: 'Anzeigename...', bioPh: 'Kurzbio (optional)...',
+    emailPh: 'E-Mail...', passPh: 'Passwort...', resetPassBtn: 'Passwort per E-Mail zurücksetzen',
+    logout: 'Abmelden', musicLabel: '🎵 Globale Musik für alle:',
+    noMusic: 'Kein Titel aktiv', replayMusic: '▶ Abspielen / Sync', stopMusic: '⏹ Stopp',
+    bioPrefix: '📝 Bio: ', noBio: '📝 Bio: Keine Bio.',
+    ownerMenuTitle: '👑 OWNER — Rollen, Bann & Globale Musik (Ctrl zum Umschalten)',
+    recruitBtn: 'Rolle setzen', banReasonPh: 'Banngrund...', banBtn: '🚫 Bannen', unbanBtn: '✅ Entbannen',
+    songNamePh: 'Songtitel für alle...', songUrlPh: 'Optionaler MP3-Link...',
+    broadcastSongBtn: '🎵 An alle senden', siteNamePh: 'Seitentitel...',
+    bannerPh: 'Automatisch übersetzte Meldung...', applyOwnerBtn: 'Übernehmen', resetLbBtn: 'Rangliste Reset', resetBoardBtn: 'Brett Reset',
+    adminPanelTitle: '🛡️ ADMIN-BEREICH', serverNoticePh: 'Automatisch übersetzte Meldung...',
+    sendServerNoticeBtn: 'Senden', adminSongPh: 'Songtitel global...',
+    adminBroadcastBtn: '🎵 Global senden', scanCheaterBtn: '🔍 Cheat-Check',
+    newGame: 'Neues Spiel', white: '⚪ Weiß', black: '⚫ Schwarz', whiteTurn: 'Weiß am Zug', blackTurn: 'Schwarz am Zug',
+    inCheckTag: ' (SCHACH!)', undo: '↩ Zurück', flip: '🔄 Brett drehen', hint: '💡 Tipp', eval: '📊 Bewertung',
+    sfxTitle: '🔊 10 Soundeffekte (Lokal gespeichert)',
+    soundOn: '🔊 Ton an', soundOff: '🔇 Ton aus', clearSfx: '10 SFX löschen',
+    defaultSfx: 'Standard', savedSfx: 'Gespeichert', testSfx: '▶ Testen',
+    nickEditPh: 'Neuer Name...', bioEditPh: 'Bio bearbeiten...', newPassPh: 'Neues Passwort...',
+    saveProfile: 'Profil speichern', lbTitle: '🏆 Rangliste (E-Mail geschützt)',
+    addWin: '+1 Sieg (+15 Elo)', thPlayer: 'Spieler', thRole: 'Rolle / Status',
+    thRecord: 'S / N', thBio: 'Bio', moves: 'Züge', history: 'Verlauf', noHistory: 'Noch keine Züge',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Server-Admin', admin_global: '🌐 Global-Admin', admin_cheater: '🕵️ Anti-Cheat-Admin', player: 'Spieler' },
+    modes: { bot: '🤖 vs Bot', coach: '🎓 vs Trainer', puzzle: '🧩 Rätsel', free: '♟️ Frei 2 Spieler' },
+    timeControls: { '0': '⏱️ Ohne Zeit', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Schnell 10m' },
+    boardThemes: { green: '🟩 Klassik Grün', wood: '🟫 Warmes Holz', ocean: '🟦 Ozean Blau' },
+    pieceThemes: { neo: '♛ Neo Turnier', royal: '👑 Royal Gold', ice: '💎 Eisblau' },
+    pieceSizes: { '84%': '🔍 Groß', '92%': '🔎 Sehr groß', '72%': '▫️ Mittel' },
+    markerModes: { all: '••✓ Punkte + Zeichen', dots: '• Nur Punkte', off: 'Aus' },
+    sfxSlots: [
+      '1. Spielstart', '2. Normaler Zug (✓)', '3. Schlagzug (✕)', '4. Schach (+)',
+      '5. Genialer Zug (!!)', '6. Guter Zug (!)', '7. Patzer (??)',
+      '8. Umwandlung (♕)', '9. Sieg (Win)', '10. Niederlage / Zeit'
+    ]
+  },
+  es: {
+    gateSubtitle: 'Inicia sesión o regístrate para entrar a la arena',
+    loginTab: 'Iniciar sesión', registerTab: 'Registrarse',
+    nickPh: 'Nombre visible...', bioPh: 'Biografía corta (opcional)...',
+    emailPh: 'Correo electrónico...', passPh: 'Contraseña...', resetPassBtn: 'Restablecer por correo',
+    logout: 'Cerrar sesión', musicLabel: '🎵 Música global para todos:',
+    noMusic: 'Sin música activa', replayMusic: '▶ Reproducir / Sync', stopMusic: '⏹ Detener',
+    bioPrefix: '📝 Bio: ', noBio: '📝 Bio: Sin biografía.',
+    ownerMenuTitle: '👑 OWNER — Roles, Ban y Música global (Pulsa Ctrl para ocultar)',
+    recruitBtn: 'Asignar rol', banReasonPh: 'Motivo del ban...', banBtn: '🚫 Banear', unbanBtn: '✅ Desbanear',
+    songNamePh: 'Nombre de canción para todos...', songUrlPh: 'Enlace MP3/Audio (opcional)...',
+    broadcastSongBtn: '🎵 Transmitir a todos', siteNamePh: 'Nombre del sitio...',
+    bannerPh: 'Aviso traducido arriba...', applyOwnerBtn: 'Aplicar', resetLbBtn: 'Reiniciar ranking', resetBoardBtn: 'Reiniciar tablero',
+    adminPanelTitle: '🛡️ PANEL ADMIN', serverNoticePh: 'Aviso traducido arriba...',
+    sendServerNoticeBtn: 'Enviar aviso', adminSongPh: 'Canción global...',
+    adminBroadcastBtn: '🎵 Transmitir', scanCheaterBtn: '🔍 Revisar trampas',
+    newGame: 'Nueva partida', white: '⚪ Blancas', black: '⚫ Negras', whiteTurn: 'Turno Blancas', blackTurn: 'Turno Negras',
+    inCheckTag: ' (¡JAQUE!)', undo: '↩ Deshacer', flip: '🔄 Girar tablero', hint: '💡 Pista', eval: '📊 Evaluar',
+    sfxTitle: '🔊 10 Efectos de sonido (Guardados en el navegador)',
+    soundOn: '🔊 Sonido activo', soundOff: '🔇 Silencio', clearSfx: 'Borrar 10 SFX',
+    defaultSfx: 'Predeterminado', savedSfx: 'Guardado', testSfx: '▶ Probar',
+    nickEditPh: 'Nuevo nombre...', bioEditPh: 'Editar biografía...', newPassPh: 'Nueva contraseña...',
+    saveProfile: 'Guardar perfil', lbTitle: '🏆 Clasificación (Correo oculto)',
+    addWin: '+1 Victoria (+15 Elo)', thPlayer: 'Jugador', thRole: 'Rol / Estado',
+    thRecord: 'G / P', thBio: 'Bio', moves: 'Jugadas', history: 'Historial', noHistory: 'Sin jugadas',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Admin Servidor', admin_global: '🌐 Admin Global', admin_cheater: '🕵️ Admin Anti-Trampas', player: 'Jugador' },
+    modes: { bot: '🤖 vs Bot', coach: '🎓 vs Entrenador', puzzle: '🧩 Puzzle', free: '♟️ Libre 2 jugadores' },
+    timeControls: { '0': '⏱️ Sin reloj', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Rápido 10m' },
+    boardThemes: { green: '🟩 Verde clásico', wood: '🟫 Madera', ocean: '🟦 Azul océano' },
+    pieceThemes: { neo: '♛ Neo Torneo', royal: '👑 Real Oro', ice: '💎 Hielo' },
+    pieceSizes: { '84%': '🔍 Grande', '92%': '🔎 Muy grande', '72%': '▫️ Normal' },
+    markerModes: { all: '••✓ Puntos + Marcas', dots: '• Solo puntos', off: 'Ocultar' },
+    sfxSlots: [
+      '1. Inicio', '2. Jugada normal (✓)', '3. Captura (✕)', '4. Jaque (+)',
+      '5. Brillante (!!)', '6. Buena jugada (!)', '7. Error grave (??)',
+      '8. Coronación (♕)', '9. Victoria (Win)', '10. Derrota / Tiempo'
+    ]
+  },
+  pt: {
+    gateSubtitle: 'Entre ou cadastre-se para jogar xadrez',
+    loginTab: 'Entrar', registerTab: 'Cadastrar',
+    nickPh: 'Nome de exibição...', bioPh: 'Bio curta (opcional)...',
+    emailPh: 'E-mail...', passPh: 'Senha...', resetPassBtn: 'Redefinir senha por e-mail',
+    logout: 'Sair', musicLabel: '🎵 Música global para todos:',
+    noMusic: 'Nenhuma música tocando', replayMusic: '▶ Tocar / Sincronizar', stopMusic: '⏹ Parar',
+    bioPrefix: '📝 Bio: ', noBio: '📝 Bio: Sem bio.',
+    ownerMenuTitle: '👑 OWNER — Cargos, Ban e Música global (Ctrl para alternar)',
+    recruitBtn: 'Definir cargo', banReasonPh: 'Motivo do ban...', banBtn: '🚫 Banir', unbanBtn: '✅ Desbanir',
+    songNamePh: 'Nome da música para todos...', songUrlPh: 'URL MP3/Áudio (opcional)...',
+    broadcastSongBtn: '🎵 Tocar para todos', siteNamePh: 'Nome do site...',
+    bannerPh: 'Aviso traduzido no topo...', applyOwnerBtn: 'Aplicar', resetLbBtn: 'Zerar Ranking', resetBoardBtn: 'Zerar Tabuleiro',
+    adminPanelTitle: '🛡️ PAINEL ADMIN', serverNoticePh: 'Aviso traduzido no topo...',
+    sendServerNoticeBtn: 'Enviar aviso', adminSongPh: 'Música global...',
+    adminBroadcastBtn: '🎵 Tocar Global', scanCheaterBtn: '🔍 Verificar trapaça',
+    newGame: 'Novo jogo', white: '⚪ Brancas', black: '⚫ Pretas', whiteTurn: 'Vez das Brancas', blackTurn: 'Vez das Pretas',
+    inCheckTag: ' (XEQUE!)', undo: '↩ Desfazer', flip: '🔄 Girar tabuleiro', hint: '💡 Dica', eval: '📊 Avaliar',
+    sfxTitle: '🔊 10 Efeitos sonoros (Salvos no navegador)',
+    soundOn: '🔊 Som ligado', soundOff: '🔇 Som mudo', clearSfx: 'Limpar 10 SFX',
+    defaultSfx: 'Padrão', savedSfx: 'Salvo', testSfx: '▶ Ouvir',
+    nickEditPh: 'Novo nome...', bioEditPh: 'Atualizar bio...', newPassPh: 'Nova senha...',
+    saveProfile: 'Salvar perfil', lbTitle: '🏆 Ranking (E-mail protegido)',
+    addWin: '+1 Vitória (+15 Elo)', thPlayer: 'Jogador', thRole: 'Cargo / Status',
+    thRecord: 'V / D', thBio: 'Bio', moves: 'Lances', history: 'Histórico', noHistory: 'Sem lances',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Admin Servidor', admin_global: '🌐 Admin Global', admin_cheater: '🕵️ Admin Anti-Cheat', player: 'Jogador' },
+    modes: { bot: '🤖 vs Bot', coach: '🎓 vs Treinador', puzzle: '🧩 Puzzle', free: '♟️ Livre 2 jogadores' },
+    timeControls: { '0': '⏱️ Sem relógio', '60': '🚀 Bullet 1m', '180': '⚡ Blitz 3m', '600': '🕒 Rápido 10m' },
+    boardThemes: { green: '🟩 Verde clássico', wood: '🟫 Madeira', ocean: '🟦 Azul oceano' },
+    pieceThemes: { neo: '♛ Neo Torneio', royal: '👑 Real Dourado', ice: '💎 Gelo' },
+    pieceSizes: { '84%': '🔍 Grande', '92%': '🔎 Extra grande', '72%': '▫️ Médio' },
+    markerModes: { all: '••✓ Pontos + Sinais', dots: '• Apenas pontos', off: 'Ocultar' },
+    sfxSlots: [
+      '1. Início', '2. Lance normal (✓)', '3. Captura (✕)', '4. Xeque (+)',
+      '5. Brilhante (!!)', '6. Bom lance (!)', '7. Capivarada (??)',
+      '8. Promoção (♕)', '9. Vitória (Win)', '10. Derrota / Tempo'
+    ]
+  },
+  ru: {
+    gateSubtitle: 'Войдите или зарегистрируйтесь для игры в шахматы',
+    loginTab: 'Вход', registerTab: 'Регистрация',
+    nickPh: 'Имя игрока...', bioPh: 'Короткое описание...',
+    emailPh: 'Email...', passPh: 'Пароль...', resetPassBtn: 'Сбросить пароль по Email',
+    logout: 'Выйти', musicLabel: '🎵 Общая музыка для всех:',
+    noMusic: 'Музыка не играет', replayMusic: '▶ Играть / Синхр.', stopMusic: '⏹ Стоп',
+    bioPrefix: '📝 Описание: ', noBio: '📝 Описание: Нет.',
+    ownerMenuTitle: '👑 OWNER — Роли, Бан и Общая музыка (Ctrl скрыть/показать)',
+    recruitBtn: 'Назначить роль', banReasonPh: 'Причина бана...', banBtn: '🚫 Бан', unbanBtn: '✅ Разбан',
+    songNamePh: 'Название трека для всех...', songUrlPh: 'Ссылка на MP3 (необязательно)...',
+    broadcastSongBtn: '🎵 Включить всем', siteNamePh: 'Название сайта...',
+    bannerPh: 'Автоперевод объявления...', applyOwnerBtn: 'Применить', resetLbBtn: 'Сброс рейтинга', resetBoardBtn: 'Сброс доски',
+    adminPanelTitle: '🛡️ ПАНЕЛЬ АДМИНА', serverNoticePh: 'Автоперевод объявления...',
+    sendServerNoticeBtn: 'Отправить', adminSongPh: 'Трек для всех...',
+    adminBroadcastBtn: '🎵 Включить всем', scanCheaterBtn: '🔍 Проверка читов',
+    newGame: 'Новая игра', white: '⚪ Белые', black: '⚫ Чёрные', whiteTurn: 'Ход белых', blackTurn: 'Ход чёрных',
+    inCheckTag: ' (ШАХ!)', undo: '↩ Отмена', flip: '🔄 Перевернуть', hint: '💡 Подсказка', eval: '📊 Оценка',
+    sfxTitle: '🔊 10 Звуковых эффектов (Сохраняются в браузере)',
+    soundOn: '🔊 Звук вкл.', soundOff: '🔇 Звук выкл.', clearSfx: 'Удалить 10 SFX',
+    defaultSfx: 'По умолч.', savedSfx: 'Сохранено', testSfx: '▶ Тест',
+    nickEditPh: 'Новое имя...', bioEditPh: 'Новое описание...', newPassPh: 'Новый пароль...',
+    saveProfile: 'Сохранить', lbTitle: '🏆 Рейтинг (Email скрыт)',
+    addWin: '+1 Победа (+15 Elo)', thPlayer: 'Игрок', thRole: 'Роль / Статус',
+    thRecord: 'В / П', thBio: 'Описание', moves: 'Ходы', history: 'История', noHistory: 'Ходов пока нет',
+    roles: { owner: '👑 OWNER', admin_server: '🛡️ Админ сервера', admin_global: '🌐 Глобал-админ', admin_cheater: '🕵️ Античит-админ', player: 'Игрок' },
+    modes: { bot: '🤖 Против бота', coach: '🎓 С тренером', puzzle: '🧩 Задачи', free: '♟️ Вдвоём' },
+    timeControls: { '0': '⏱️ Без часов', '60': '🚀 Пуля 1м', '180': '⚡ Блиц 3м', '600': '🕒 Рапид 10м' },
+    boardThemes: { green: '🟩 Классика', wood: '🟫 Дерево', ocean: '🟦 Океан' },
+    pieceThemes: { neo: '♛ Нео турнир', royal: '👑 Королевский', ice: '💎 Лёд' },
+    pieceSizes: { '84%': '🔍 Крупные', '92%': '🔎 Очень крупные', '72%': '▫️ Средние' },
+    markerModes: { all: '••✓ Точки + Знаки', dots: '• Только точки', off: 'Скрыть' },
+    sfxSlots: [
+      '1. Старт партии', '2. Обычный ход (✓)', '3. Взятие (✕)', '4. Шах (+)',
+      '5. Гениальный ход (!!)', '6. Хороший ход (!)', '7. Зевок (??)',
+      '8. Превращение (♕)', '9. Победа (Win)', '10. Поражение / Время'
+    ]
+  },
+  ar: {
+    gateSubtitle: 'سجل الدخول أو أنشئ حساباً لبدء اللعب',
+    loginTab: 'تسجيل الدخول', registerTab: 'إنشاء حساب',
+    nickPh: 'الاسم الظاهر...', bioPh: 'نبذة قصيرة (اختياري)...',
+    emailPh: 'البريد الإلكتروني...', passPh: 'كلمة المرور...', resetPassBtn: 'إعادة تعيين كلمة المرور',
+    logout: 'تسجيل الخروج', musicLabel: '🎵 الموسيقى المشتركة للجميع:',
+    noMusic: 'لا توجد أغنية قيد التشغيل', replayMusic: '▶ تشغيل / مزامنة', stopMusic: '⏹ إيقاف',
+    bioPrefix: '📝 نبذة: ', noBio: '📝 نبذة: لا توجد نبذة.',
+    ownerMenuTitle: '👑 قائمة المالك — الأدوار والحظر والموسيقى العامة (Ctrl للإخفاء)',
+    recruitBtn: 'تعيين الدور', banReasonPh: 'سبب الحظر...', banBtn: '🚫 حظر', unbanBtn: '✅ إلغاء الحظر',
+    songNamePh: 'اسم الأغنية للجميع...', songUrlPh: 'رابط MP3 اختياري...',
+    broadcastSongBtn: '🎵 بث للجميع', siteNamePh: 'اسم الموقع...',
+    bannerPh: 'إعلان مترجم تلقائياً...', applyOwnerBtn: 'تطبيق', resetLbBtn: 'تصفير الترتيب', resetBoardBtn: 'تصفير الرقعة',
+    adminPanelTitle: '🛡️ لوحة الإدارة', serverNoticePh: 'إعلان مترجم تلقائياً...',
+    sendServerNoticeBtn: 'إرسال', adminSongPh: 'أغنية عامة...',
+    adminBroadcastBtn: '🎵 بث عام', scanCheaterBtn: '🔍 فحص الغش',
+    newGame: 'لعبة جديدة', white: '⚪ الأبيض', black: '⚫ الأسود', whiteTurn: 'دور الأبيض', blackTurn: 'دور الأسود',
+    inCheckTag: ' (كش ملك!)', undo: '↩ تراجع', flip: '🔄 قلب الرقعة', hint: '💡 تلميح', eval: '📊 تقييم',
+    sfxTitle: '🔊 10 مؤثرات صوتية (محفوظة في المتصفح)',
+    soundOn: '🔊 الصوت يعمل', soundOff: '🔇 الصوت مكتوم', clearSfx: 'حذف 10 أصوات',
+    defaultSfx: 'افتراضي', savedSfx: 'محفوظ', testSfx: '▶ تجربة',
+    nickEditPh: 'اسم جديد...', bioEditPh: 'تحديث النبذة...', newPassPh: 'كلمة مرور جديدة...',
+    saveProfile: 'حفظ الملف', lbTitle: '🏆 لوحة المتصدرين (البريد مخفي)',
+    addWin: '+1 فوز (+15 Elo)', thPlayer: 'اللاعب', thRole: 'الدور / الحالة',
+    thRecord: 'فوز / خسارة', thBio: 'نبذة', moves: 'النقلات', history: 'السجل', noHistory: 'لا توجد نقلات',
+    roles: { owner: '👑 المالك', admin_server: '🛡️ مشرف الخادم', admin_global: '🌐 مشرف عام', admin_cheater: '🕵️ مكافحة الغش', player: 'لاعب' },
+    modes: { bot: '🤖 ضد البوت', coach: '🎓 مع المدرب', puzzle: '🧩 ألغاز', free: '♟️ لاعبان' },
+    timeControls: { '0': '⏱️ بدون وقت', '60': '🚀 رصاصة 1د', '180': '⚡ خاطف 3د', '600': '🕒 سريع 10د' },
+    boardThemes: { green: '🟩 أخضر كلاسيكي', wood: '🟫 خشب', ocean: '🟦 أزرق محيطي' },
+    pieceThemes: { neo: '♛ نيو بطولات', royal: '👑 ملكي ذهبي', ice: '💎 جليدي' },
+    pieceSizes: { '84%': '🔍 كبير', '92%': '🔎 كبير جداً', '72%': '▫️ متوسط' },
+    markerModes: { all: '••✓ نقاط + رموز', dots: '• نقاط فقط', off: 'إخفاء' },
+    sfxSlots: [
+      '1. بداية اللعبة', '2. نقلة عادية (✓)', '3. أسر قطعة (✕)', '4. كش ملك (+)',
+      '5. نقلة عبقرية (!!)', '6. نقلة جيدة (!)', '7. خطأ فادح (??)',
+      '8. ترقية بيدق (♕)', '9. فوز (Win)', '10. خسارة / انتهاء الوقت'
+    ]
+  },
+  th: {
+    gateSubtitle: 'เข้าสู่ระบบหรือสมัครสมาชิกเพื่อเล่นหมากรุก',
+    loginTab: 'เข้าสู่ระบบ', registerTab: 'สมัครสมาชิก',
+    nickPh: 'ชื่อที่แสดง...', bioPh: 'คำอธิบายสั้นๆ...',
+    emailPh: 'อีเมล...', passPh: 'รหัสผ่าน...', resetPassBtn: 'รีเซ็ตรหัสผ่านทางอีเมล',
+    logout: 'ออกจากระบบ', musicLabel: '🎵 เพลงที่กำลังเล่นให้ทุกคน:',
+    noMusic: 'ยังไม่มีเพลงที่กำลังเล่น', replayMusic: '▶ เล่น / ซิงค์', stopMusic: '⏹ หยุดเพลง',
+    bioPrefix: '📝 คำอธิบาย: ', noBio: '📝 คำอธิบาย: ยังไม่มีคำอธิบาย',
+    ownerMenuTitle: '👑 เมนูเจ้าของ — แต่งตั้งแอดมิน แบน/ปลดแบน และเปิดเพลง (กด Ctrl ซ่อน/แสดง)',
+    recruitBtn: 'เปลี่ยนตำแหน่ง', banReasonPh: 'เหตุผลที่แบน...', banBtn: '🚫 แบน', unbanBtn: '✅ ปลดแบน',
+    songNamePh: 'พิมพ์ชื่อเพลงให้ทุกคนฟัง...', songUrlPh: 'ลิงก์ MP3 (ถ้ามี)...',
+    broadcastSongBtn: '🎵 เปิดให้ทุกคน', siteNamePh: 'เปลี่ยนชื่อเว็บ...',
+    bannerPh: 'พิมพ์ข้อความแปลอัตโนมัติ...', applyOwnerBtn: 'ใช้งาน', resetLbBtn: 'รีเซ็ตอันดับ', resetBoardBtn: 'รีเซ็ตกระดาน',
+    adminPanelTitle: '🛡️ แผงควบคุมแอดมิน', serverNoticePh: 'พิมพ์ข้อความแปลอัตโนมัติ...',
+    sendServerNoticeBtn: 'ส่งประกาศ', adminSongPh: 'ชื่อเพลงเปิดให้ทุกคน...',
+    adminBroadcastBtn: '🎵 เปิดเพลงรวม', scanCheaterBtn: '🔍 ตรวจโกง',
+    newGame: 'เริ่มเกมใหม่', white: '⚪ ขาว', black: '⚫ ดำ', whiteTurn: 'ตาขาวเดิน', blackTurn: 'ตาดำเดิน',
+    inCheckTag: ' (กำลังรุกคิง!)', undo: '↩ ย้อนกลับ', flip: '🔄 กลับกระดาน', hint: '💡 คำแนะนำ', eval: '📊 ประเมินเกม',
+    sfxTitle: '🔊 เสียงเอฟเฟกต์ 10 แบบ (บันทึกอัตโนมัติในเบราว์เซอร์)',
+    soundOn: '🔊 เปิดเสียงอยู่', soundOff: '🔇 ปิดเสียงอยู่', clearSfx: 'ลบเสียงที่บันทึก',
+    defaultSfx: 'ค่าเริ่มต้น', savedSfx: 'บันทึกแล้ว', testSfx: '▶ ทดลองฟัง',
+    nickEditPh: 'ชื่อใหม่...', bioEditPh: 'แก้ไขคำอธิบาย...', newPassPh: 'รหัสผ่านใหม่...',
+    saveProfile: 'บันทึกข้อมูล', lbTitle: '🏆 อันดับผู้เล่น (ซ่อนอีเมล)',
+    addWin: '+1 ชนะ (+15 Elo)', thPlayer: 'ผู้เล่น', thRole: 'ตำแหน่ง / สถานะ',
+    thRecord: 'ชนะ / แพ้', thBio: 'คำอธิบาย', moves: 'จำนวนตา', history: 'ประวัติ', noHistory: 'ยังไม่มีการเดิน',
+    roles: { owner: '👑 เจ้าของระบบ', admin_server: '🛡️ แอดมินห้อง', admin_global: '🌐 แอดมินหลัก', admin_cheater: '🕵️ แอดมินจับโกง', player: 'ผู้เล่นทั่วไป' },
+    modes: { bot: '🤖 เล่นกับบอท', coach: '🎓 โค้ชแนะนำ', puzzle: '🧩 ปริศนา', free: '♟️ เล่น 2 คน' },
+    timeControls: { '0': '⏱️ ไม่จับเวลา', '60': '🚀 บุลเล็ต 1 นาที', '180': '⚡ บลิตซ์ 3 นาที', '600': '🕒 แรพิด 10 นาที' },
+    boardThemes: { green: '🟩 เขียวคลาสสิก', wood: '🟫 ไม้', ocean: '🟦 ฟ้าทะเล' },
+    pieceThemes: { neo: '♛ นีโอมาตรฐาน', royal: '👑 รอยัลทอง', ice: '💎 น้ำแข็ง' },
+    pieceSizes: { '84%': '🔍 ใหญ่มาตรฐาน', '92%': '🔎 ใหญ่มาก', '72%': '▫️ ขนาดกลาง' },
+    markerModes: { all: '••✓ จุด + สัญลักษณ์', dots: '• เฉพาะจุดเดิน', off: 'ซ่อนจุดเดิน' },
+    sfxSlots: [
+      '1. เริ่มเกม', '2. เดินปกติ (✓)', '3. กินหมาก (✕)', '4. รุกคิง (+)',
+      '5. เสียสละสุดยอด (!!)', '6. เดินดี (!)', '7. เดินพลาด (??)',
+      '8. หงายเบี้ย (♕)', '9. ชนะ (Win)', '10. แพ้ / หมดเวลา'
+    ]
+  }
+};
+
+const PIECE_NAMES = {
+  K: 'Vua Trắng', Q: 'Hậu Trắng', R: 'Xe Trắng', B: 'Tượng Trắng', N: 'Mã Trắng', P: 'Tốt Trắng',
+  k: 'Vua Đen', q: 'Hậu Đen', r: 'Xe Đen', b: 'Tượng Đen', n: 'Mã Đen', p: 'Tốt Đen'
+};
+const VALUES = { k: 0, q: 9, r: 5, b: 3, n: 3, p: 1 };
+const CENTER_BONUS = [
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0.2, 0.2, 0.3, 0.3, 0.2, 0.2, 0],
+  [0, 0.2, 0.5, 0.7, 0.7, 0.5, 0.2, 0],
+  [0, 0.3, 0.7, 1.1, 1.1, 0.7, 0.3, 0],
+  [0, 0.3, 0.7, 1.1, 1.1, 0.7, 0.3, 0],
+  [0, 0.2, 0.5, 0.7, 0.7, 0.5, 0.2, 0],
+  [0, 0.2, 0.2, 0.3, 0.3, 0.2, 0.2, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0]
+];
+const THEMES = {
+  green: { light: '#eeeed2', dark: '#769656' },
+  wood: { light: '#f0d9b5', dark: '#b58863' },
+  ocean: { light: '#dee3e6', dark: '#8ca2ad' }
+};
+const PIECE_PALETTES = {
+  neo: { wFill: '#ffffff', wStroke: '#1e293b', wDetail: '#cbd5e1', bFill: '#1e293b', bStroke: '#090d16', bDetail: '#94a3b8' },
+  royal: { wFill: '#fef3c7', wStroke: '#78350f', wDetail: '#f59e0b', bFill: '#450a0a', bStroke: '#1c0404', bDetail: '#fbbf24' },
+  ice: { wFill: '#ecfeff', wStroke: '#0e7490', wDetail: '#67e8f9', bFill: '#0f172a', bStroke: '#020617', bDetail: '#38bdf8' }
+};
+const SFX_KEYS = ['start', 'move', 'capture', 'check', 'brilliant', 'great', 'blunder', 'promote', 'win', 'lose'];
+const PUZZLES = [
+  {
+    title: 'Puzzle #1',
+    board: [
+      ['','','','','k','','',''],
+      ['','','','','','Q','',''],
+      ['','','','','K','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','','']
+    ]
+  },
+  {
+    title: 'Puzzle #2',
+    board: [
+      ['','','','','k','','',''],
+      ['','','','','p','p','',''],
+      ['','','','N','','','',''],
+      ['','','','','q','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','K','','','']
+    ]
+  }
+];
+
+let authMode = 'login';
+let users = {};
+let activeEmail = '';
+let ownerMenuHidden = false;
+let board = [], turn = 'w', selected = null, hintMove = null, lastMoveInfo = null;
+let moveCount = 0, historyList = [], snapshots = [], lastMoveTs = 0, fastMoveAlerts = 0;
+let flipped = false, puzzleIdx = 0, gameEnded = false;
+let whiteTime = 0, blackTime = 0, timerId = null;
+let savedSfx = {};
+let muted = false;
+let audioCtx = null;
+let globalMusicAudio = null;
+let globalMusicTimer = null;
+
+function getLangCode() {
+  const sel = document.getElementById('langSelect');
+  const code = sel ? sel.value : (localStorage.getItem(STORAGE_LANG) || 'vi');
+  return I18N[code] ? code : 'vi';
+}
+
+function getDict() {
+  return I18N[getLangCode()] || I18N.vi;
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function normalizeEmail(v) {
+  return String(v || '').trim().toLowerCase();
+}
+
+function isOwner() {
+  return normalizeEmail(activeEmail) === normalizeEmail(OWNER_EMAIL);
+}
+
+function translateBulletinText(rawText, targetLang) {
+  const src = String(rawText || '').trim();
+  if (!src) return '';
+  let out = src;
+  const lower = src.toLowerCase();
+  PHRASE_GLOSSARY.forEach(entry => {
+    const targetVal = entry[targetLang] || entry.en;
+    if (!targetVal) return;
+    Object.values(entry).forEach(variant => {
+      if (!variant || variant === targetVal) return;
+      const idx = out.toLowerCase().indexOf(variant.toLowerCase());
+      if (idx !== -1) {
+        const before = out.slice(0, idx);
+        const match = out.slice(idx, idx + variant.length);
+        const after = out.slice(idx + variant.length);
+        const cased = match === match.toUpperCase() && match.length > 1
+          ? targetVal.toUpperCase()
+          : (match[0] === match[0].toUpperCase() ? targetVal[0].toUpperCase() + targetVal.slice(1) : targetVal);
+        out = before + cased + after;
+      }
+    });
+  });
+  return out;
+}
+
+function publishTopTicker(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  const sender = (users[activeEmail] && users[activeEmail].nick) || 'Admin';
+  const payload = { text: clean, by: sender, ts: Date.now() };
+  try { localStorage.setItem(STORAGE_TOP_TICKER, JSON.stringify(payload)); } catch (_) {}
+  renderTopTicker();
+}
+
+function renderTopTicker() {
+  const bar = document.getElementById('topTicker');
+  const txtEl = document.getElementById('topTickerText');
+  if (!bar || !txtEl) return;
+  let item = null;
+  try { item = JSON.parse(localStorage.getItem(STORAGE_TOP_TICKER) || 'null'); } catch (_) {}
+  if (item && item.text) {
+    const lang = getLangCode();
+    const translated = translateBulletinText(item.text, lang);
+    const same = translated.trim().toLowerCase() === item.text.trim().toLowerCase();
+    txtEl.textContent = same
+      ? `🌐 [${lang.toUpperCase()}] ${item.by}: ${translated}`
+      : `🌐 [${lang.toUpperCase()}] ${item.by}: ${translated} — (${item.text})`;
+    bar.classList.add('active');
+  } else {
+    bar.classList.remove('active');
+  }
+}
+
+function dismissTopTicker() {
+  try { localStorage.removeItem(STORAGE_TOP_TICKER); } catch (_) {}
+  renderTopTicker();
+}
+
+function getBotElo() {
+  const slider = document.getElementById('botEloSlider');
+  const val = Number(slider ? slider.value : 1200);
+  return Math.max(1, Math.min(3000, isNaN(val) ? 1200 : val));
+}
+
+function onEloSliderChange() {
+  const elo = getBotElo();
+  const label = document.getElementById('botEloValue');
+  if (label) label.textContent = String(elo);
+  onModeChange();
+}
+
+function getUserRole(email) {
+  const em = normalizeEmail(email);
+  if (em === normalizeEmail(OWNER_EMAIL)) return 'owner';
+  const r = users[em] && users[em].role;
+  if (['admin_server', 'admin_global', 'admin_cheater'].includes(r)) return r;
+  return 'player';
+}
+
+function canManageBan() {
+  const role = getUserRole(activeEmail);
+  return ['owner', 'admin_server', 'admin_global', 'admin_cheater'].includes(role);
+}
+
+function canBroadcastMusic() {
+  const role = getUserRole(activeEmail);
+  return ['owner', 'admin_global'].includes(role);
+}
+
+function isCurrentUserBanned() {
+  if (!activeEmail || !users[activeEmail] || isOwner()) return false;
+  return Boolean(users[activeEmail].banned);
+}
+
+function ensureUserStats(email) {
+  if (!users[email]) return;
+  if (typeof users[email].elo !== 'number') users[email].elo = 500;
+  if (typeof users[email].wins !== 'number') users[email].wins = 0;
+  if (typeof users[email].losses !== 'number') users[email].losses = 0;
+  if (typeof users[email].bio !== 'string') users[email].bio = '';
+  if (typeof users[email].banned !== 'boolean') users[email].banned = false;
+  if (typeof users[email].banReason !== 'string') users[email].banReason = '';
+  if (!users[email].role) {
+    users[email].role = email === normalizeEmail(OWNER_EMAIL) ? 'owner' : 'player';
+  }
+}
+
+function loadUsers() {
+  try {
+    users = JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}');
+    activeEmail = normalizeEmail(localStorage.getItem(STORAGE_ACTIVE) || '');
+    Object.keys(users).forEach(ensureUserStats);
+  } catch (_) {
+    users = {};
+    activeEmail = '';
+  }
+}
+
+function saveUsers() {
+  try {
+    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    if (activeEmail) localStorage.setItem(STORAGE_ACTIVE, activeEmail);
+    else localStorage.removeItem(STORAGE_ACTIVE);
+  } catch (_) {}
+}
+
+function setSelectOptionLabels(selectId, mapObj) {
+  const sel = document.getElementById(selectId);
+  if (!sel || !mapObj) return;
+  [...sel.options].forEach(opt => {
+    if (mapObj[opt.value]) opt.textContent = mapObj[opt.value];
+  });
+}
+
+function applyLang() {
+  const code = getLangCode();
+  try { localStorage.setItem(STORAGE_LANG, code); } catch (_) {}
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  const d = getDict();
+
+  document.getElementById('gateSubtitle').textContent = d.gateSubtitle;
+  document.getElementById('tabLogin').textContent = d.loginTab;
+  document.getElementById('tabRegister').textContent = d.registerTab;
+  document.getElementById('gateNickInput').placeholder = d.nickPh;
+  document.getElementById('gateBioInput').placeholder = d.bioPh;
+  document.getElementById('gateEmailInput').placeholder = d.emailPh;
+  document.getElementById('gatePassInput').placeholder = d.passPh;
+  document.getElementById('gateSubmitBtn').textContent = authMode === 'login' ? d.loginTab : d.registerTab;
+  document.getElementById('gateResetBtn').textContent = d.resetPassBtn;
+
+  document.getElementById('logoutBtn').textContent = d.logout;
+  document.getElementById('musicLabel').textContent = d.musicLabel;
+  document.getElementById('replayMusicBtn').textContent = d.replayMusic;
+  document.getElementById('stopMusicBtn').textContent = d.stopMusic;
+
+  document.getElementById('ownerMenuTitle').textContent = d.ownerMenuTitle;
+  document.getElementById('recruitBtn').textContent = d.recruitBtn;
+  document.getElementById('banReasonInput').placeholder = d.banReasonPh;
+  document.getElementById('banBtn').textContent = d.banBtn;
+  document.getElementById('unbanBtn').textContent = d.unbanBtn;
+  document.getElementById('globalSongNameInput').placeholder = d.songNamePh;
+  document.getElementById('globalSongUrlInput').placeholder = d.songUrlPh;
+  document.getElementById('broadcastSongBtn').textContent = d.broadcastSongBtn;
+  document.getElementById('ownerSiteNameInput').placeholder = d.siteNamePh;
+  document.getElementById('ownerBannerInput').placeholder = d.bannerPh;
+  document.getElementById('applyOwnerBtn').textContent = d.applyOwnerBtn;
+  document.getElementById('resetLbBtn').textContent = d.resetLbBtn;
+  document.getElementById('resetBoardOwnerBtn').textContent = d.resetBoardBtn;
+
+  document.getElementById('adminPanelTitle').textContent = d.adminPanelTitle;
+  document.getElementById('serverNoticeInput').placeholder = d.serverNoticePh;
+  document.getElementById('sendServerNoticeBtn').textContent = d.sendServerNoticeBtn;
+  document.getElementById('adminResetBoardBtn').textContent = d.resetBoardBtn;
+  document.getElementById('adminSongNameInput').placeholder = d.adminSongPh;
+  document.getElementById('adminBroadcastBtn').textContent = d.adminBroadcastBtn;
+  document.getElementById('scanCheaterBtn').textContent = d.scanCheaterBtn;
+  document.getElementById('quickBanCheaterBtn').textContent = d.banBtn;
+  document.getElementById('quickUnbanCheaterBtn').textContent = d.unbanBtn;
+
+  setSelectOptionLabels('modeSelect', d.modes);
+  setSelectOptionLabels('timeControlSelect', d.timeControls);
+  setSelectOptionLabels('boardThemeSelect', d.boardThemes);
+  setSelectOptionLabels('pieceThemeSelect', d.pieceThemes);
+  setSelectOptionLabels('pieceSizeSelect', d.pieceSizes);
+  setSelectOptionLabels('markerModeSelect', d.markerModes);
+  setSelectOptionLabels('recruitRoleSelect', d.roles);
+
+  document.getElementById('newGameBtn').textContent = d.newGame;
+  document.getElementById('undoBtn').textContent = d.undo;
+  document.getElementById('flipBtn').textContent = d.flip;
+  document.getElementById('hintBtn').textContent = d.hint;
+  document.getElementById('evalBtn').textContent = d.eval;
+
+  document.getElementById('sfxTitle').textContent = d.sfxTitle;
+  document.getElementById('muteBtn').textContent = muted ? d.soundOff : d.soundOn;
+  document.getElementById('clearSfxBtn').textContent = d.clearSfx;
+
+  document.getElementById('nickEditInput').placeholder = d.nickEditPh;
+  document.getElementById('bioEditInput').placeholder = d.bioEditPh;
+  document.getElementById('newPassInput').placeholder = d.newPassPh;
+  document.getElementById('saveProfileBtn').textContent = d.saveProfile;
+
+  document.getElementById('lbTitle').textContent = d.lbTitle;
+  document.getElementById('addWinBtn').textContent = d.addWin;
+  document.getElementById('thPlayer').textContent = d.thPlayer;
+  document.getElementById('thRole').textContent = d.thRole;
+  document.getElementById('thRecord').textContent = d.thRecord;
+  document.getElementById('thBio').textContent = d.thBio;
+
+  buildSfxGridUI();
+  updateSfxLabels();
+  renderGlobalMusicBar();
+  renderTopTicker();
+  renderProfileHeader();
+  refreshTargetSelects();
+  renderLeaderboard();
+  updateRoleAndAdminUI();
+  renderClocks();
+  renderBoard();
+}
+
+function buildPieceSVG(piece) {
+  const isWhite = piece === piece.toUpperCase();
+  const type = piece.toLowerCase();
+  const pal = PIECE_PALETTES[document.getElementById('pieceThemeSelect').value] || PIECE_PALETTES.neo;
+  const fill = isWhite ? pal.wFill : pal.bFill;
+  const stroke = isWhite ? pal.wStroke : pal.bStroke;
+  const detail = isWhite ? pal.wDetail : pal.bDetail;
+
+  let body = '';
+  if (type === 'p') {
+    body = `
+      <circle cx="22.5" cy="12" r="5" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+      <path d="M16 20 C16 17, 29 17, 29 20 L27 28 L32 35 L13 35 L18 28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="11" y="35" width="23" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  } else if (type === 'r') {
+    body = `
+      <path d="M12 10 H16 V14 H20.5 V10 H24.5 V14 H29 V10 H33 V17 L30 20 V31 L34 35 H11 L15 31 V20 L12 17 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="15" y1="20" x2="30" y2="20" stroke="${detail}" stroke-width="2"/>
+      <rect x="10" y="35" width="25" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  } else if (type === 'n') {
+    body = `
+      <path d="M14 35 L16 24 C14 21, 13 15, 18 11 L19 7 L24 10 C30 11, 33 17, 31 24 C29 27, 25 27, 24 25 L23 29 L32 35 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="20" cy="14" r="1.6" fill="${stroke}"/>
+      <rect x="11" y="35" width="23" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  } else if (type === 'b') {
+    body = `
+      <circle cx="22.5" cy="8" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+      <path d="M22.5 11 C15 16, 14 25, 17 31 L14 35 H31 L28 31 C31 25, 30 16, 22.5 11 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="22.5" y1="16" x2="22.5" y2="24" stroke="${detail}" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="19" y1="20" x2="26" y2="20" stroke="${detail}" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="11" y="35" width="23" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  } else if (type === 'q') {
+    body = `
+      <circle cx="9" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <circle cx="16" cy="10" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <circle cx="22.5" cy="9" r="2.3" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <circle cx="29" cy="10" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <circle cx="36" cy="13" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      <path d="M10 16 L15 29 L17 13 L22.5 28 L28 13 L30 29 L35 16 L31 34 H14 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="11" y="34.5" width="23" height="5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  } else if (type === 'k') {
+    body = `
+      <line x1="22.5" y1="5" x2="22.5" y2="12" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="19" y1="8.5" x2="26" y2="8.5" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M22.5 12 C18 12, 17 16, 19 19 C13 18, 10 24, 14 31 L13 34.5 H32 L31 31 C35 24, 32 18, 26 19 C28 16, 27 12, 22.5 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="15" y1="29.5" x2="30" y2="29.5" stroke="${detail}" stroke-width="2"/>
+      <rect x="11" y="34.5" width="23" height="5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    `;
+  }
+  return `<svg class="piece-svg" viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}
+
+function buildSfxGridUI() {
+  const grid = document.getElementById('sfxGrid');
+  if (!grid) return;
+  const d = getDict();
+  grid.innerHTML = '';
+  SFX_KEYS.forEach((key, idx) => {
+    const label = d.sfxSlots[idx] || key;
+    const div = document.createElement('div');
+    div.className = 'sfx-item';
+    div.innerHTML = `
+      <div class="row"><b>${escHtml(label)}</b><span id="sfxStatus_${key}" style="color:#a7f3d0;">${escHtml(d.defaultSfx)}</span></div>
+      <input type="file" accept="audio/*" onchange="saveCustomSfx('${key}', event)" />
+      <button onclick="playSfx('${key}')">${escHtml(d.testSfx)}</button>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function loadSavedSfx() {
+  buildSfxGridUI();
+  try {
+    savedSfx = JSON.parse(localStorage.getItem(STORAGE_SFX) || '{}');
+  } catch (_) {
+    savedSfx = {};
+  }
+  updateSfxLabels();
+}
+
+function updateSfxLabels() {
+  const d = getDict();
+  SFX_KEYS.forEach(key => {
+    const el = document.getElementById(`sfxStatus_${key}`);
+    if (!el) return;
+    if (savedSfx[key] && savedSfx[key].dataUrl) {
+      el.textContent = `${d.savedSfx}: ${savedSfx[key].name || 'MP3'}`;
+    } else {
+      el.textContent = d.defaultSfx;
+    }
+  });
+}
+
+function saveCustomSfx(type, e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (file.size > 1.2 * 1024 * 1024) {
+    setBanner('⚠️ Max 1.2MB per SFX.', false);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    savedSfx[type] = { name: file.name, dataUrl: reader.result };
+    try {
+      localStorage.setItem(STORAGE_SFX, JSON.stringify(savedSfx));
+      updateSfxLabels();
+      playSfx(type);
+      setBanner(`💾 SFX #${type} (${escHtml(file.name)})`, false);
+    } catch (_) {}
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSavedSfx() {
+  savedSfx = {};
+  try { localStorage.removeItem(STORAGE_SFX); } catch (_) {}
+  updateSfxLabels();
+}
+
+function playSynthTone(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const freqMap = {
+      start: [392, 523],
+      move: [420],
+      capture: [280, 130],
+      check: [620, 740],
+      brilliant: [523, 659, 784, 1046],
+      great: [494, 659],
+      blunder: [220, 150],
+      promote: [587, 784, 987],
+      win: [523, 659, 784, 1046],
+      lose: [330, 247, 196]
+    };
+    const notes = freqMap[type] || [420];
+    osc.type = type === 'blunder' || type === 'lose' ? 'sawtooth' : 'triangle';
+    notes.forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.08));
+    const dur = Math.max(0.1, notes.length * 0.09);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch (_) {}
+}
+
+function playSfx(type = 'move', customDataUrl = '') {
+  if (muted) return;
+  const dataUrl = customDataUrl || (savedSfx[type] && savedSfx[type].dataUrl) || '';
+  if (dataUrl) {
+    const a = new Audio(dataUrl);
+    a.play().catch(() => playSynthTone(type));
+    return;
+  }
+  playSynthTone(type);
+}
+
+function broadcastWinnerSfx(winnerLabel) {
+  const winEntry = savedSfx.win || {};
+  const dataUrl = winEntry.dataUrl || '';
+  playSfx('win', dataUrl);
+  try {
+    localStorage.setItem(STORAGE_WIN_SFX, JSON.stringify({
+      winner: winnerLabel || 'Winner',
+      dataUrl,
+      ts: Date.now()
+    }));
+  } catch (_) {}
+}
+
+function toggleMute() {
+  muted = !muted;
+  const d = getDict();
+  document.getElementById('muteBtn').textContent = muted ? d.soundOff : d.soundOn;
+}
+
+function stopGlobalTrack() {
+  clearInterval(globalMusicTimer);
+  globalMusicTimer = null;
+  if (globalMusicAudio) {
+    globalMusicAudio.pause();
+    globalMusicAudio = null;
+  }
+}
+
+function playMelodyFromSongName(songTitle) {
+  stopGlobalTrack();
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+    let step = 0;
+    const playStep = () => {
+      if (muted || !audioCtx) return;
+      const code = songTitle.charCodeAt(step % Math.max(1, songTitle.length)) || 65;
+      const freq = scale[(code + step * 3) % scale.length];
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.29);
+      step += 1;
+    };
+    playStep();
+    globalMusicTimer = setInterval(playStep, 320);
+    setTimeout(stopGlobalTrack, 12000);
+  } catch (_) {}
+}
+
+function renderGlobalMusicBar() {
+  const d = getDict();
+  let track = null;
+  try { track = JSON.parse(localStorage.getItem(STORAGE_GLOBAL_MUSIC) || 'null'); } catch (_) {}
+  const el = document.getElementById('nowPlayingTitle');
+  if (!el) return;
+  if (!track || !track.title) {
+    el.textContent = d.noMusic;
+    return;
+  }
+  el.innerHTML = `<b>${escHtml(track.title)}</b> (${escHtml(track.by || 'Global')})`;
+}
+
+function replayGlobalTrack() {
+  let track = null;
+  try { track = JSON.parse(localStorage.getItem(STORAGE_GLOBAL_MUSIC) || 'null'); } catch (_) {}
+  if (!track || !track.title) return;
+  stopGlobalTrack();
+  if (track.url) {
+    globalMusicAudio = new Audio(track.url);
+    globalMusicAudio.play().catch(() => playMelodyFromSongName(track.title));
+  } else {
+    playMelodyFromSongName(track.title);
+  }
+  publishTopTicker(`🎵 ${track.title}`);
+}
+
+function triggerGlobalBroadcast(title, url = '') {
+  const cleanTitle = String(title || '').trim();
+  if (!cleanTitle) return;
+  const u = users[activeEmail] || { nick: 'Admin' };
+  const payload = { title: cleanTitle, url: String(url || '').trim(), by: u.nick, ts: Date.now() };
+  try { localStorage.setItem(STORAGE_GLOBAL_MUSIC, JSON.stringify(payload)); } catch (_) {}
+  renderGlobalMusicBar();
+  replayGlobalTrack();
+}
+
+function broadcastSongByName() {
+  if (!canBroadcastMusic()) return;
+  const nameVal = document.getElementById('globalSongNameInput').value;
+  const urlVal = document.getElementById('globalSongUrlInput').value;
+  triggerGlobalBroadcast(nameVal, urlVal);
+  document.getElementById('globalSongNameInput').value = '';
+  document.getElementById('globalSongUrlInput').value = '';
+}
+
+function adminBroadcastSong() {
+  if (!canBroadcastMusic()) return;
+  const nameVal = document.getElementById('adminSongNameInput').value;
+  triggerGlobalBroadcast(nameVal, '');
+  document.getElementById('adminSongNameInput').value = '';
+}
+
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_TOP_TICKER) {
+    renderTopTicker();
+  } else if (e.key === STORAGE_WIN_SFX && e.newValue) {
+    try {
+      const winEvt = JSON.parse(e.newValue);
+      playSfx('win', winEvt.dataUrl || '');
+      publishTopTicker(`🏆 ${winEvt.winner || 'Winner'}`);
+    } catch (_) {}
+  } else if (e.key === STORAGE_GLOBAL_MUSIC) {
+    renderGlobalMusicBar();
+    replayGlobalTrack();
+  } else if (e.key === STORAGE_USERS) {
+    loadUsers();
+    refreshTargetSelects();
+    renderLeaderboard();
+    updateRoleAndAdminUI();
+  }
+});
+
+function refreshTargetSelects() {
+  const d = getDict();
+  const entries = Object.entries(users).filter(([em]) => normalizeEmail(em) !== normalizeEmail(OWNER_EMAIL));
+  const recruitSel = document.getElementById('recruitTargetSelect');
+  const cheaterSel = document.getElementById('cheaterTargetSelect');
+  [recruitSel, cheaterSel].forEach(sel => {
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '';
+    entries.forEach(([em, data]) => {
+      const opt = document.createElement('option');
+      opt.value = em;
+      const statusTag = data.banned ? ' [BANNED]' : '';
+      opt.textContent = `${data.nick || 'Player'} (${d.roles[getUserRole(em)] || ''})${statusTag}`;
+      sel.appendChild(opt);
+    });
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  });
+}
+
+function recruitAdminRole() {
+  if (!isOwner()) return;
+  const targetEmail = normalizeEmail(document.getElementById('recruitTargetSelect').value);
+  const newRole = document.getElementById('recruitRoleSelect').value;
+  if (!targetEmail || !users[targetEmail]) return;
+  ensureUserStats(targetEmail);
+  users[targetEmail].role = newRole;
+  saveUsers();
+  refreshTargetSelects();
+  renderLeaderboard();
+  updateRoleAndAdminUI();
+}
+
+function performBan(targetEmail, reasonText) {
+  const em = normalizeEmail(targetEmail);
+  if (!canManageBan() || !em || !users[em] || em === normalizeEmail(OWNER_EMAIL)) return;
+  ensureUserStats(em);
+  users[em].banned = true;
+  users[em].banReason = (reasonText || '').trim() || 'BAN';
+  saveUsers();
+  refreshTargetSelects();
+  renderLeaderboard();
+  updateRoleAndAdminUI();
+}
+
+function performUnban(targetEmail) {
+  const em = normalizeEmail(targetEmail);
+  if (!canManageBan() || !em || !users[em]) return;
+  ensureUserStats(em);
+  users[em].banned = false;
+  users[em].banReason = '';
+  saveUsers();
+  refreshTargetSelects();
+  renderLeaderboard();
+  updateRoleAndAdminUI();
+}
+
+function banSelectedUser() {
+  const targetEmail = document.getElementById('recruitTargetSelect').value;
+  const reason = document.getElementById('banReasonInput').value;
+  performBan(targetEmail, reason);
+  document.getElementById('banReasonInput').value = '';
+}
+
+function unbanSelectedUser() {
+  const targetEmail = document.getElementById('recruitTargetSelect').value;
+  performUnban(targetEmail);
+}
+
+function scanCheaterSuspicion() {
+  const targetEmail = normalizeEmail(document.getElementById('cheaterTargetSelect').value);
+  const u = users[targetEmail];
+  if (!u) return;
+  publishTopTicker(`${u.nick} — Elo: ${u.elo} | Alerts: ${fastMoveAlerts}`);
+}
+
+function quickBanCheater() {
+  performBan(document.getElementById('cheaterTargetSelect').value, 'Anti-Cheat Ban');
+}
+
+function quickUnbanCheater() {
+  performUnban(document.getElementById('cheaterTargetSelect').value);
+}
+
+function sendServerNotice() {
+  const role = getUserRole(activeEmail);
+  if (!['owner', 'admin_server', 'admin_global'].includes(role)) return;
+  const txt = (document.getElementById('serverNoticeInput').value || '').trim();
+  if (!txt) return;
+  publishTopTicker(txt);
+  document.getElementById('serverNoticeInput').value = '';
+}
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  const d = getDict();
+  document.getElementById('tabLogin').className = 'auth-tab' + (mode === 'login' ? ' active' : '');
+  document.getElementById('tabRegister').className = 'auth-tab' + (mode === 'register' ? ' active' : '');
+  const isReg = mode === 'register';
+  document.getElementById('gateNickInput').style.display = isReg ? 'block' : 'none';
+  document.getElementById('gateBioInput').style.display = isReg ? 'block' : 'none';
+  document.getElementById('gateSubmitBtn').textContent = isReg ? d.registerTab : d.loginTab;
+  document.getElementById('gateMsg').textContent = '';
+}
+
+function submitAuthGate() {
+  const email = normalizeEmail(document.getElementById('gateEmailInput').value);
+  const pass = (document.getElementById('gatePassInput').value || '').trim();
+  const nickInput = (document.getElementById('gateNickInput').value || '').trim();
+  const bioInput = (document.getElementById('gateBioInput').value || '').trim();
+  const msgEl = document.getElementById('gateMsg');
+
+  if (!email || !email.includes('@') || !pass) {
+    msgEl.textContent = 'Email & Password';
+    return;
+  }
+
+  const isOwnerLogin = email === normalizeEmail(OWNER_EMAIL);
+  const defaultNick = isOwnerLogin ? 'Tmhieu(slakk)' : (nickInput || 'Player');
+
+  if (authMode === 'register') {
+    if (users[email]) {
+      msgEl.textContent = 'Email exists';
+      return;
+    }
+    users[email] = { pass, nick: defaultNick, bio: bioInput, elo: 500, wins: 0, losses: 0, role: isOwnerLogin ? 'owner' : 'player', banned: false, banReason: '' };
+    activeEmail = email;
+    saveUsers();
+    enterMainApp();
+  } else {
+    if (!users[email]) {
+      users[email] = { pass, nick: defaultNick, bio: '', elo: 500, wins: 0, losses: 0, role: isOwnerLogin ? 'owner' : 'player', banned: false, banReason: '' };
+    } else if (users[email].pass !== pass) {
+      msgEl.textContent = 'Wrong password';
+      return;
+    }
+    ensureUserStats(email);
+    activeEmail = email;
+    saveUsers();
+    enterMainApp();
+  }
+}
+
+function resetForgotPass() {
+  const email = normalizeEmail(document.getElementById('gateEmailInput').value);
+  const newPass = (document.getElementById('gatePassInput').value || '').trim();
+  const msgEl = document.getElementById('gateMsg');
+  if (!email || !users[email] || !newPass) return;
+  users[email].pass = newPass;
+  saveUsers();
+  msgEl.textContent = 'OK';
+}
+
+function updateRoleAndAdminUI() {
+  const d = getDict();
+  const role = getUserRole(activeEmail);
+  const roleBadge = document.getElementById('roleBadge');
+  const ownerMenu = document.getElementById('ownerMenu');
+  const adminPanel = document.getElementById('adminPanel');
+  const banBox = document.getElementById('banNoticeBox');
+
+  if (roleBadge) {
+    roleBadge.textContent = d.roles[role] || d.roles.player;
+    roleBadge.className = 'badge ' + (
+      role === 'owner' ? 'owner'
+      : role === 'admin_global' ? 'admin-global'
+      : role === 'admin_server' ? 'admin-server'
+      : role === 'admin_cheater' ? 'admin-cheater'
+      : 'player'
+    );
+  }
+
+  if (ownerMenu) {
+    ownerMenu.style.display = (role === 'owner' && !ownerMenuHidden) ? 'flex' : 'none';
+  }
+
+  if (adminPanel) {
+    const showServer = ['owner', 'admin_server', 'admin_global'].includes(role);
+    const showGlobal = ['owner', 'admin_global'].includes(role);
+    const showCheater = ['owner', 'admin_cheater', 'admin_global'].includes(role);
+    document.getElementById('adminServerBox').style.display = showServer ? 'flex' : 'none';
+    document.getElementById('adminGlobalBox').style.display = showGlobal ? 'flex' : 'none';
+    document.getElementById('adminCheaterBox').style.display = showCheater ? 'flex' : 'none';
+    adminPanel.style.display = (role !== 'owner' && role !== 'player') ? 'flex' : 'none';
+  }
+
+  if (banBox) {
+    if (isCurrentUserBanned()) {
+      const reason = users[activeEmail].banReason || 'BANNED';
+      banBox.style.display = 'block';
+      banBox.innerHTML = `🚫 <b>BANNED</b> — ${escHtml(reason)}`;
+    } else {
+      banBox.style.display = 'none';
+    }
+  }
+}
+
+function renderProfileHeader() {
+  const d = getDict();
+  ensureUserStats(activeEmail);
+  const u = users[activeEmail] || { nick: 'Player', bio: '', elo: 500 };
+  document.getElementById('userBadge').textContent = `${u.nick} (${u.elo} Elo)`;
+  document.getElementById('nickEditInput').value = u.nick;
+  document.getElementById('bioEditInput').value = u.bio || '';
+  document.getElementById('bioDisplay').textContent = u.bio ? `${d.bioPrefix}${u.bio}` : d.noBio;
+}
+
+function renderLeaderboard() {
+  const d = getDict();
+  const tbody = document.getElementById('leaderboardBody');
+  if (!tbody) return;
+  const rows = Object.entries(users).map(([email, data]) => ({
+    email,
+    nick: data.nick || 'Player',
+    role: getUserRole(email),
+    banned: Boolean(data.banned),
+    elo: typeof data.elo === 'number' ? data.elo : 500,
+    wins: typeof data.wins === 'number' ? data.wins : 0,
+    losses: typeof data.losses === 'number' ? data.losses : 0,
+    bio: data.bio || ''
+  }));
+  rows.sort((a, b) => b.elo - a.elo || b.wins - a.wins);
+  tbody.innerHTML = '';
+  rows.forEach((item, idx) => {
+    const tr = document.createElement('tr');
+    if (normalizeEmail(item.email) === normalizeEmail(activeEmail)) tr.className = 'lb-me';
+    const rankIcon = idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : String(idx + 1);
+    const roleText = d.roles[item.role] || d.roles.player;
+    const banTag = item.banned ? ` <span style="color:#f87171; font-weight:800;">[BANNED]</span>` : '';
+    tr.innerHTML = `
+      <td><b>${rankIcon}</b></td>
+      <td><b>${escHtml(item.nick)}</b></td>
+      <td>${escHtml(roleText)}${banTag}</td>
+      <td><b>${item.elo}</b></td>
+      <td>${item.wins} / ${item.losses}</td>
+      <td style="color:#d1d5db;">${escHtml(item.bio || '—')}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function recordMatchResult(isWin) {
+  if (!activeEmail || !users[activeEmail] || isCurrentUserBanned()) return;
+  ensureUserStats(activeEmail);
+  if (isWin) {
+    users[activeEmail].elo += 15;
+    users[activeEmail].wins += 1;
+  } else {
+    users[activeEmail].elo = Math.max(100, users[activeEmail].elo - 10);
+    users[activeEmail].losses += 1;
+  }
+  saveUsers();
+  renderProfileHeader();
+  renderLeaderboard();
+}
+
+function recordWinManual() {
+  if (isCurrentUserBanned()) return;
+  recordMatchResult(true);
+  const nick = (users[activeEmail] && users[activeEmail].nick) || 'Winner';
+  broadcastWinnerSfx(nick);
+  setBanner(`🏆 <b>${escHtml(nick)}</b> (+15 Elo)`, true);
+}
+
+function resetLeaderboard() {
+  if (!isOwner()) return;
+  Object.keys(users).forEach(em => {
+    users[em].elo = 500;
+    users[em].wins = 0;
+    users[em].losses = 0;
+  });
+  saveUsers();
+  renderProfileHeader();
+  renderLeaderboard();
+}
+
+function applyOwnerSettings() {
+  if (!isOwner()) return;
+  const siteName = (document.getElementById('ownerSiteNameInput').value || '').trim();
+  const bannerText = (document.getElementById('ownerBannerInput').value || '').trim();
+  if (siteName) {
+    document.getElementById('uiTitle').textContent = siteName;
+    document.title = siteName;
+    document.getElementById('ownerSiteNameInput').value = '';
+  }
+  if (bannerText) {
+    publishTopTicker(bannerText);
+    document.getElementById('ownerBannerInput').value = '';
+  }
+}
+
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'Control' && isOwner()) {
+    ownerMenuHidden = !ownerMenuHidden;
+    updateRoleAndAdminUI();
+  }
+});
+
+function enterMainApp() {
+  activeEmail = normalizeEmail(activeEmail);
+  document.getElementById('authGate').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  loadSavedSfx();
+  applyBoardTheme();
+  applyPieceSize();
+  resetBoard();
+  applyLang();
+  renderTopTicker();
+}
+
+function logoutToGate() {
+  clearInterval(timerId);
+  stopGlobalTrack();
+  activeEmail = '';
+  ownerMenuHidden = false;
+  saveUsers();
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('authGate').style.display = 'flex';
+  document.getElementById('gatePassInput').value = '';
+}
+
+function updateAccountInfo() {
+  if (!activeEmail || !users[activeEmail]) return;
+  const newNick = (document.getElementById('nickEditInput').value || '').trim();
+  const newBio = (document.getElementById('bioEditInput').value || '').trim();
+  const newPass = (document.getElementById('newPassInput').value || '').trim();
+  if (newNick) users[activeEmail].nick = newNick;
+  users[activeEmail].bio = newBio;
+  if (newPass) users[activeEmail].pass = newPass;
+  document.getElementById('newPassInput').value = '';
+  saveUsers();
+  renderProfileHeader();
+  refreshTargetSelects();
+  renderLeaderboard();
+  updateRoleAndAdminUI();
+}
+
+function applyBoardTheme() {
+  const t = THEMES[document.getElementById('boardThemeSelect').value] || THEMES.green;
+  document.documentElement.style.setProperty('--sq-light', t.light);
+  document.documentElement.style.setProperty('--sq-dark', t.dark);
+}
+
+function applyPieceSize() {
+  const sz = document.getElementById('pieceSizeSelect').value || '84%';
+  document.documentElement.style.setProperty('--piece-scale', sz);
+}
+
+function formatClock(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function renderClocks() {
+  const d = getDict();
+  const tc = Number(document.getElementById('timeControlSelect').value || 0);
+  if (!tc) {
+    document.getElementById('whiteClock').textContent = `${d.white}: --:--`;
+    document.getElementById('blackClock').textContent = `${d.black}: --:--`;
+  } else {
+    document.getElementById('whiteClock').textContent = `${d.white}: ${formatClock(whiteTime)}`;
+    document.getElementById('blackClock').textContent = `${d.black}: ${formatClock(blackTime)}`;
+  }
+}
+
+function startClockIfNeeded() {
+  clearInterval(timerId);
+  const tc = Number(document.getElementById('timeControlSelect').value || 0);
+  if (!tc) return;
+  timerId = setInterval(() => {
+    if (gameEnded) return;
+    if (turn === 'w') {
+      whiteTime = Math.max(0, whiteTime - 1);
+      if (whiteTime === 0) {
+        gameEnded = true;
+        clearInterval(timerId);
+        recordMatchResult(false);
+        const botName = document.getElementById('botPersonaSelect').selectedOptions[0].text;
+        broadcastWinnerSfx(botName);
+      }
+    } else {
+      blackTime = Math.max(0, blackTime - 1);
+      if (blackTime === 0) {
+        gameEnded = true;
+        clearInterval(timerId);
+        recordMatchResult(true);
+        const myNick = (users[activeEmail] && users[activeEmail].nick) || 'White';
+        broadcastWinnerSfx(myNick);
+      }
+    }
+    renderClocks();
+  }, 1000);
+}
+
+function setBanner(html, hype) {
+  const el = document.getElementById('banner');
+  el.innerHTML = html;
+  el.className = hype ? 'banner hype' : 'banner';
+}
+
+function resetBoard() {
+  const mode = document.getElementById('modeSelect').value;
+  gameEnded = false;
+  if (mode === 'puzzle') {
+    const puz = PUZZLES[puzzleIdx % PUZZLES.length];
+    board = puz.board.map(r => [...r]);
+    puzzleIdx += 1;
+    document.getElementById('coachBox').innerHTML = `🧩 <b>${puz.title}</b>`;
+  } else {
+    board = [
+      ['r','n','b','q','k','b','n','r'],
+      ['p','p','p','p','p','p','p','p'],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['P','P','P','P','P','P','P','P'],
+      ['R','N','B','Q','K','B','N','R']
+    ];
+    onModeChange();
+  }
+  turn = 'w';
+  selected = null;
+  hintMove = null;
+  lastMoveInfo = null;
+  moveCount = 0;
+  historyList = [];
+  snapshots = [];
+  lastMoveTs = 0;
+  const tc = Number(document.getElementById('timeControlSelect').value || 0);
+  whiteTime = tc;
+  blackTime = tc;
+  renderClocks();
+  startClockIfNeeded();
+  playSfx('start');
+  renderBoard();
+}
+
+function onModeChange() {
+  const mode = document.getElementById('modeSelect').value;
+  const persona = document.getElementById('botPersonaSelect').selectedOptions[0].text;
+  const elo = getBotElo();
+  if (mode === 'puzzle') { resetBoard(); return; }
+  if (mode === 'coach' && turn === 'w') showCoachHint();
+  else document.getElementById('coachBox').innerHTML =
+    `<b>${document.getElementById('modeSelect').selectedOptions[0].text}</b> | <b>${persona} (${elo} Elo)</b>`;
+}
+
+function getPseudoMovesForColorOnBoard(bState, color) {
+  const list = [];
+  const isWhite = color === 'w';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = bState[r][c];
+      if (!p) continue;
+      if ((isWhite && p !== p.toUpperCase()) || (!isWhite && p !== p.toLowerCase())) continue;
+      const dirs = [];
+      if (p.toLowerCase() === 'p') {
+        const step = isWhite ? -1 : 1;
+        const startRow = isWhite ? 6 : 1;
+        if (r + step >= 0 && r + step < 8 && !bState[r + step][c]) {
+          dirs.push([r + step, c]);
+          if (r === startRow && !bState[r + step * 2][c]) dirs.push([r + step * 2, c]);
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + step, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && bState[nr][nc]) {
+            const target = bState[nr][nc];
+            if ((isWhite && target === target.toLowerCase()) || (!isWhite && target === target.toUpperCase())) {
+              dirs.push([nr, nc]);
+            }
+          }
+        }
+      } else if (p.toLowerCase() === 'n') {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = bState[nr][nc];
+            if (!target || (isWhite ? target === target.toLowerCase() : target === target.toUpperCase())) {
+              dirs.push([nr, nc]);
+            }
+          }
+        }
+      } else {
+        const rayDirs = [];
+        if (p.toLowerCase() === 'r' || p.toLowerCase() === 'q') rayDirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (p.toLowerCase() === 'b' || p.toLowerCase() === 'q') rayDirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        if (p.toLowerCase() === 'k') rayDirs.push([-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]);
+        const maxSteps = p.toLowerCase() === 'k' ? 1 : 7;
+        for (const [dr, dc] of rayDirs) {
+          for (let s = 1; s <= maxSteps; s++) {
+            const nr = r + dr * s, nc = c + dc * s;
+            if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) break;
+            const target = bState[nr][nc];
+            if (!target) {
+              dirs.push([nr, nc]);
+            } else {
+              if ((isWhite && target === target.toLowerCase()) || (!isWhite && target === target.toUpperCase())) {
+                dirs.push([nr, nc]);
+              }
+              break;
+            }
+          }
+        }
+      }
+      for (const [tr, tc] of dirs) {
+        const cap = bState[tr][tc];
+        const score = cap ? (cap.toLowerCase() === 'k' ? 100 : (VALUES[cap.toLowerCase()] || 0)) : 0;
+        list.push({ fr: r, fc: c, tr, tc, p, score, captured: cap });
+      }
+    }
+  }
+  return list;
+}
+
+function findKingPosOnBoard(bState, color) {
+  const kingChar = color === 'w' ? 'K' : 'k';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (bState[r][c] === kingChar) return [r, c];
+    }
+  }
+  return null;
+}
+
+function isKingInCheckOnBoard(bState, color) {
+  const kPos = findKingPosOnBoard(bState, color);
+  if (!kPos) return false;
+  const [kr, kc] = kPos;
+  const attackerColor = color === 'w' ? 'b' : 'w';
+  return getPseudoMovesForColorOnBoard(bState, attackerColor).some(m => m.tr === kr && m.tc === kc);
+}
+
+function getLegalMovesForColorOnBoard(bState, color) {
+  const pseudo = getPseudoMovesForColorOnBoard(bState, color);
+  const inCheck = isKingInCheckOnBoard(bState, color);
+  if (!inCheck) return pseudo;
+  return pseudo.filter(m => {
+    const testBoard = bState.map(row => [...row]);
+    let moved = m.p;
+    if (moved === 'P' && m.tr === 0) moved = 'Q';
+    if (moved === 'p' && m.tr === 7) moved = 'q';
+    testBoard[m.tr][m.tc] = moved;
+    testBoard[m.fr][m.fc] = '';
+    return !isKingInCheckOnBoard(testBoard, color);
+  });
+}
+
+function getPseudoMovesForColor(color) {
+  return getLegalMovesForColorOnBoard(board, color);
+}
+
+function evaluateBoardForBlack(bState, persona) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = bState[r][c];
+      if (!p) continue;
+      const val = VALUES[p.toLowerCase()] || 0;
+      const center = CENTER_BONUS[r][c];
+      const devBonus = (p.toLowerCase() === 'n' || p.toLowerCase() === 'b') ? center * 0.6 : center * 0.35;
+      if (p === p.toLowerCase()) score += val + devBonus;
+      else score -= (val + devBonus);
+    }
+  }
+  if (persona === 'witty' || persona === 'gotham' || persona === 'tungjohn') {
+    const bMoves = getLegalMovesForColorOnBoard(bState, 'b');
+    score += bMoves.length * 0.08;
+  }
+  return score;
+}
+
+function pickSmartBotMove() {
+  const persona = document.getElementById('botPersonaSelect').value;
+  const elo = getBotElo();
+  const moves = getLegalMovesForColorOnBoard(board, 'b');
+  if (!moves.length) return null;
+
+  const botInCheck = isKingInCheckOnBoard(board, 'b');
+
+  if (persona === 'rookie' || elo <= 250) {
+    return moves[Math.floor(Math.random() * moves.length)];
+  }
+
+  const scored = moves.map(m => {
+    const nextBoard = board.map(row => [...row]);
+    nextBoard[m.tr][m.tc] = m.p;
+    nextBoard[m.fr][m.fc] = '';
+    let val = evaluateBoardForBlack(nextBoard, persona);
+
+    if (botInCheck && m.p.toLowerCase() === 'k') {
+      val += 2.5;
+    }
+
+    const whiteReplies = getLegalMovesForColorOnBoard(nextBoard, 'w');
+    const whiteCanCapture = whiteReplies.some(wr => wr.tr === m.tr && wr.tc === m.tc);
+    const blackDefends = getPseudoMovesForColorOnBoard(nextBoard, 'b').some(br => br.tr === m.tr && br.tc === m.tc);
+    const pieceVal = VALUES[m.p.toLowerCase()] || 0;
+    if (whiteCanCapture && !blackDefends && pieceVal >= 2) {
+      val -= pieceVal * (persona === 'stockfish' ? 1.15 : 0.9);
+    }
+
+    if (elo >= 1000 && whiteReplies.length) {
+      let worstWhiteGain = 0;
+      whiteReplies.slice(0, 14).forEach(wr => {
+        const capVal = wr.captured ? (wr.captured.toLowerCase() === 'k' ? 50 : (VALUES[wr.captured.toLowerCase()] || 0)) : 0;
+        if (capVal > worstWhiteGain) worstWhiteGain = capVal;
+      });
+      val -= worstWhiteGain * (persona === 'stockfish' ? 0.85 : 0.65);
+    }
+
+    if (persona === 'gotham' && m.p.toLowerCase() === 'r') val += 0.9;
+    if (persona === 'witty' && (m.tr >= 3 && m.tr <= 5 && m.tc >= 2 && m.tc <= 5)) val += 0.85;
+    if (persona === 'tungjohn' && m.captured) val += 0.7;
+
+    val += (Math.random() - 0.5) * (elo >= 2000 ? 0.12 : 0.65);
+    return { move: m, val };
+  });
+
+  scored.sort((a, b) => b.val - a.val);
+  const topPool = elo >= 2000 ? scored.slice(0, 1) : scored.slice(0, Math.min(3, scored.length));
+  return topPool[Math.floor(Math.random() * topPool.length)].move;
+}
+
+function applyExecutedMove(fr, fc, tr, tc, moving, target) {
+  const nowTs = Date.now();
+  if (lastMoveTs && (nowTs - lastMoveTs) < 120) fastMoveAlerts += 1;
+  lastMoveTs = nowTs;
+
+  snapshots.push({
+    board: board.map(row => [...row]),
+    turn,
+    moveCount,
+    historyList: [...historyList],
+    lastMoveInfo: lastMoveInfo ? { ...lastMoveInfo } : null
+  });
+
+  let finalPiece = moving;
+  let promoted = false;
+  if (moving === 'P' && tr === 0) { finalPiece = 'Q'; promoted = true; }
+  if (moving === 'p' && tr === 7) { finalPiece = 'q'; promoted = true; }
+
+  const nextBoard = board.map(row => [...row]);
+  nextBoard[tr][tc] = finalPiece;
+  nextBoard[fr][fc] = '';
+
+  const enemyColor = moving === moving.toUpperCase() ? 'b' : 'w';
+  const moverIsWhite = moving === moving.toUpperCase();
+  const enemyReplies = getLegalMovesForColorOnBoard(nextBoard, enemyColor);
+  const canBeRecaptured = enemyReplies.some(m => m.tr === tr && m.tc === tc);
+  const givesCheck = isKingInCheckOnBoard(nextBoard, enemyColor);
+  const isCheckmate = givesCheck && enemyReplies.length === 0;
+  const movedPieceVal = VALUES[finalPiece.toLowerCase()] || 1;
+  const capturedVal = target ? (VALUES[target.toLowerCase()] || 0) : 0;
+
+  const isSacrificeMove = canBeRecaptured && movedPieceVal >= 1 && movedPieceVal <= 6 && (capturedVal >= movedPieceVal || givesCheck || !target);
+  const isSharpCapture = Boolean(target) && capturedVal >= 3 && movedPieceVal <= capturedVal;
+  const isBrilliant = isSacrificeMove || isSharpCapture;
+
+  const hangingValue = canBeRecaptured ? movedPieceVal : 0;
+  const isBlunder = !isBrilliant && !target && hangingValue >= 5;
+  const isGreat = !isBrilliant && !isBlunder && (givesCheck || capturedVal >= 2);
+
+  board = nextBoard;
+
+  const markText = isCheckmate ? '#' : isBrilliant ? '!!' : isBlunder ? '??' : givesCheck ? '+' : isGreat ? '!' : target ? '✕' : '✓';
+  const markClass = isCheckmate || givesCheck ? 'check' : isBrilliant ? 'brilliant' : isBlunder ? 'blunder' : isGreat ? 'great' : target ? 'cap' : '';
+
+  lastMoveInfo = { fr, fc, tr, tc, markText, markClass };
+  const label = `${PIECE_NAMES[finalPiece] || finalPiece} ${FILES[fc] + (8 - fr)}→${FILES[tc] + (8 - tr)} (${markText})`;
+  historyList.push(label);
+  moveCount += 1;
+  hintMove = null;
+  selected = null;
+
+  if (isCheckmate || target === 'k' || target === 'K') {
+    gameEnded = true;
+    clearInterval(timerId);
+    const whiteWon = moverIsWhite;
+    recordMatchResult(whiteWon);
+    const botName = document.getElementById('botPersonaSelect').selectedOptions[0].text;
+    const myNick = (users[activeEmail] && users[activeEmail].nick) || 'Player';
+    const winnerName = whiteWon ? myNick : botName;
+    broadcastWinnerSfx(winnerName);
+    setBanner(`🏆 <b>${escHtml(winnerName)}</b>`, true);
+    return true;
+  }
+
+  if (promoted) {
+    playSfx('promote');
+    setBanner('♕ (Q)', true);
+  } else if (isBrilliant) {
+    playSfx('brilliant');
+    setBanner(`💎 (!!) ${FILES[tc] + (8 - tr)}`, true);
+  } else if (isBlunder) {
+    playSfx('blunder');
+    setBanner('⚠️ (??)', false);
+  } else if (givesCheck) {
+    playSfx('check');
+    setBanner('⚔️ (+)', true);
+  } else if (isGreat) {
+    playSfx('great');
+    setBanner('✨ (!)', false);
+  } else {
+    playSfx(target ? 'capture' : 'move');
+  }
+  return false;
+}
+
+function showCoachHint() {
+  const moves = getLegalMovesForColorOnBoard(board, turn);
+  if (!moves.length) return;
+  moves.sort((a, b) => b.score - a.score);
+  const best = moves[0];
+  hintMove = best;
+  document.getElementById('coachBox').innerHTML =
+    `💡 <b>${FILES[best.fc] + (8 - best.fr)} → ${FILES[best.tc] + (8 - best.tr)}</b>`;
+  renderBoard();
+}
+
+function evaluateGame() {
+  let wScore = 0, bScore = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const val = VALUES[p.toLowerCase()] || 0;
+      if (p === p.toUpperCase()) wScore += val;
+      else bScore += val;
+    }
+  }
+  document.getElementById('coachBox').innerHTML =
+    `📊 <b>${wScore}</b> — <b>${bScore}</b>`;
+}
+
+function flipBoard() {
+  flipped = !flipped;
+  renderBoard();
+}
+
+function undoMove() {
+  if (!snapshots.length) return;
+  const prev = snapshots.pop();
+  board = prev.board;
+  turn = prev.turn;
+  moveCount = prev.moveCount;
+  historyList = prev.historyList;
+  lastMoveInfo = prev.lastMoveInfo;
+  selected = null;
+  hintMove = null;
+  gameEnded = false;
+  renderBoard();
+}
+
+function botMakeMove() {
+  if (gameEnded) return;
+  const pick = pickSmartBotMove();
+  if (!pick) {
+    if (isKingInCheckOnBoard(board, 'b')) {
+      gameEnded = true;
+      clearInterval(timerId);
+      recordMatchResult(true);
+      const myNick = (users[activeEmail] && users[activeEmail].nick) || 'Player';
+      broadcastWinnerSfx(myNick);
+      setBanner(`👑 <b>${escHtml(myNick)}</b>`, true);
+    }
+    turn = 'w';
+    renderBoard();
+    return;
+  }
+  const target = board[pick.tr][pick.tc];
+  const ended = applyExecutedMove(pick.fr, pick.fc, pick.tr, pick.tc, pick.p, target);
+  if (ended) { renderBoard(); return; }
+  turn = 'w';
+  if (isKingInCheckOnBoard(board, 'w')) {
+    const wLegal = getLegalMovesForColorOnBoard(board, 'w');
+    if (!wLegal.length) {
+      gameEnded = true;
+      clearInterval(timerId);
+      recordMatchResult(false);
+      const botName = document.getElementById('botPersonaSelect').selectedOptions[0].text;
+      broadcastWinnerSfx(botName);
+      setBanner(`💀 <b>${escHtml(botName)}</b>`, true);
+      renderBoard();
+      return;
+    }
+    setBanner('🚨 (+)', true);
+  }
+  if (document.getElementById('modeSelect').value === 'coach') showCoachHint();
+  renderBoard();
+}
+
+function onSquareClick(r, c) {
+  if (isCurrentUserBanned() || gameEnded) return;
+  const p = board[r][c];
+  const inCheck = isKingInCheckOnBoard(board, turn);
+
+  if (selected) {
+    const [fr, fc] = selected;
+    if (fr === r && fc === c) { selected = null; renderBoard(); return; }
+    const legalMoves = getLegalMovesForColorOnBoard(board, turn);
+    const legal = legalMoves.some(m => m.fr === fr && m.fc === fc && m.tr === r && m.tc === c);
+    if (legal) {
+      const moving = board[fr][fc];
+      const ended = applyExecutedMove(fr, fc, r, c, moving, p);
+      if (ended) { renderBoard(); return; }
+      const mode = document.getElementById('modeSelect').value;
+      if (mode === 'free' || mode === 'puzzle') {
+        turn = turn === 'w' ? 'b' : 'w';
+        if (isKingInCheckOnBoard(board, turn) && !getLegalMovesForColorOnBoard(board, turn).length) {
+          gameEnded = true;
+          clearInterval(timerId);
+          const winnerLabel = turn === 'b' ? 'White' : 'Black';
+          broadcastWinnerSfx(winnerLabel);
+          setBanner(`👑 ${winnerLabel}`, true);
+        }
+        renderBoard();
+      } else {
+        turn = 'b';
+        renderBoard();
+        setTimeout(botMakeMove, 220);
+      }
+      return;
+    } else if (inCheck && board[fr][fc]) {
+      setBanner('⚠️ (+)', false);
+    }
+  }
+  if (p && ((turn === 'w' && p === p.toUpperCase()) || (turn === 'b' && p === p.toLowerCase()))) {
+    selected = [r, c];
+  } else {
+    selected = null;
+  }
+  renderBoard();
+}
+
+function renderBoard() {
+  const el = document.getElementById('board');
+  if (!el) return;
+  const d = getDict();
+  const markerMode = document.getElementById('markerModeSelect').value;
+  const legalTargets = selected
+    ? getLegalMovesForColorOnBoard(board, turn).filter(m => m.fr === selected[0] && m.fc === selected[1])
+    : [];
+  const checkedKingPos = isKingInCheckOnBoard(board, turn) ? findKingPosOnBoard(board, turn) : null;
+
+  el.innerHTML = '';
+  for (let vr = 0; vr < 8; vr++) {
+    for (let vc = 0; vc < 8; vc++) {
+      const r = flipped ? 7 - vr : vr;
+      const c = flipped ? 7 - vc : vc;
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      if (selected && selected[0] === r && selected[1] === c) sq.classList.add('selected');
+      if (lastMoveInfo && lastMoveInfo.fr === r && lastMoveInfo.fc === c) sq.classList.add('last-from');
+      if (lastMoveInfo && lastMoveInfo.tr === r && lastMoveInfo.tc === c) sq.classList.add('last-to');
+      if (checkedKingPos && checkedKingPos[0] === r && checkedKingPos[1] === c) sq.classList.add('in-check');
+      if (hintMove && hintMove.fr === r && hintMove.fc === c) sq.classList.add('hint-from');
+      if (hintMove && hintMove.tr === r && hintMove.tc === c) sq.classList.add('hint-to');
+
+      const p = board[r][c];
+      if (p) {
+        sq.innerHTML = buildPieceSVG(p);
+      }
+
+      if (markerMode !== 'off') {
+        const isTarget = legalTargets.some(m => m.tr === r && m.tc === c);
+        if (isTarget) {
+          const dot = document.createElement('span');
+          dot.className = p ? 'capture-ring' : 'move-dot';
+          sq.appendChild(dot);
+        }
+      }
+
+      if (markerMode === 'all' && lastMoveInfo && lastMoveInfo.tr === r && lastMoveInfo.tc === c) {
+        const mark = document.createElement('span');
+        mark.className = 'move-mark ' + (lastMoveInfo.markClass || '');
+        mark.textContent = lastMoveInfo.markText || '✓';
+        sq.appendChild(mark);
+      }
+
+      sq.onclick = () => onSquareClick(r, c);
+      el.appendChild(sq);
+    }
+  }
+  const checkTag = checkedKingPos ? d.inCheckTag : '';
+  document.getElementById('turnText').textContent = (turn === 'w' ? d.whiteTurn : d.blackTurn) + checkTag;
+  document.getElementById('moveCountText').textContent = `${d.moves}: ${moveCount}`;
+  document.getElementById('moveHistoryText').textContent = historyList.length
+    ? `${d.history}: ${historyList.slice(-4).join(' | ')}`
+    : `${d.history}: ${d.noHistory}`;
+}
+
+const savedLang = localStorage.getItem(STORAGE_LANG);
+if (savedLang && I18N[savedLang]) {
+  document.getElementById('langSelect').value = savedLang;
+}
+loadUsers();
+applyLang();
+renderTopTicker();
+if (activeEmail && users[activeEmail]) {
+  enterMainApp();
+} else {
+  document.getElementById('authGate').style.display = 'flex';
+}
+</script>
+</body>
+</html>
